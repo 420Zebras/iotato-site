@@ -13,21 +13,10 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 const iotaImg = typeof Image !== "undefined" ? new Image() : null;
 const tlnImg = typeof Image !== "undefined" ? new Image() : null;
 const tatImg = typeof Image !== "undefined" ? new Image() : null;
-if (iotaImg) iotaImg.src = "/iota-logo.png";
-if (tlnImg) tlnImg.src = "/tokenlabs.jpg";
-if (tatImg) tatImg.src = "/iotato-coin.jpg";
+if (iotaImg) iotaImg.src = import.meta.env.BASE_URL + "iota-logo.png";
+if (tlnImg) tlnImg.src = import.meta.env.BASE_URL + "tokenlabs.jpg";
+if (tatImg) tatImg.src = import.meta.env.BASE_URL + "iotato-coin.jpg";
 
-/* Bonus ammo: unlocked by smashing the floating mascot on the website.
-   Grants +2 starting ammo. Stored in localStorage by FloatingMascot. */
-const BONUS_AMMO_KEY = "iotato_bonus_ammo_claimed";
-const BONUS_AMMO_AMOUNT = 2;
-function getBonusAmmo() {
-  try {
-    return localStorage.getItem(BONUS_AMMO_KEY) === "1" ? BONUS_AMMO_AMOUNT : 0;
-  } catch {
-    return 0;
-  }
-}
 
 const C = {
   iota: "#4fd6c4",
@@ -41,9 +30,8 @@ const C = {
   magenta: "#ff6bb5",
 };
 const btnPrimary = {
-  background: "linear-gradient(135deg,#6fbf73,#4fd6c4)",
-  color: "#08120d",
-  boxShadow: "0 8px 28px rgba(79,214,196,0.3)",
+  background: "#FFC02E",
+  color: "#2B140C",
   border: "none",
   cursor: "pointer",
   fontWeight: 700,
@@ -195,17 +183,18 @@ function drawPlayer(ctx, p) {
   ctx.beginPath();
   ctx.ellipse(10, 24 - lS, 7, 4, 0, 0, Math.PI * 2);
   ctx.fill();
-  const g = ctx.createRadialGradient(-8, -10, 4, 0, 0, 32);
-  g.addColorStop(0, "#e8c084");
-  g.addColorStop(0.55, "#c89456");
-  g.addColorStop(1, "#6e4a20");
-  ctx.fillStyle = g;
+  // Same character as on the rest of the site (see Spud.jsx)
+  ctx.fillStyle = "#FFB81C";
+  ctx.strokeStyle = "#2B140C";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.ellipse(0, 0, 25, 30, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.15)";
+  ctx.stroke();
+  ctx.fillStyle = "#FF6B4A";
   ctx.beginPath();
-  ctx.ellipse(-8, -10, 8, 11, 0, 0, Math.PI * 2);
+  ctx.ellipse(-16, 5, 4, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(16, 5, 4, 3, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = "#6fbf73";
   ctx.lineWidth = 2;
@@ -218,22 +207,18 @@ function drawPlayer(ctx, p) {
   ctx.beginPath();
   ctx.ellipse(4, -40, 3, 2, 0.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  ctx.ellipse(-7, -4, 4, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(7, -4, 4, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#0a0604";
-  const lx = clamp((p.aimX - p.x) * 0.02, -2, 2),
+  const lx = clamp((p.aimX - p.x) * 0.02, -2, 2) * f,
     ly = clamp((p.aimY - p.y) * 0.02, -2, 2);
-  ctx.beginPath();
-  ctx.arc(-7 + lx, -3 + ly, 2.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(7 + lx, -3 + ly, 2.3, 0, Math.PI * 2);
-  ctx.fill();
+  for (const ex of [-9, 9]) {
+    ctx.fillStyle = "#2B140C";
+    ctx.beginPath();
+    ctx.ellipse(ex + lx, -5 + ly, 4.6, 5.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(ex - 1.4 + lx * 1.4, -7 + ly * 1.4, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.strokeStyle = "#2a1808";
   ctx.lineWidth = 1.6;
   if (jmp) {
@@ -614,8 +599,8 @@ function StatBadge({ label, value, accent, highlight }) {
       style={{
         padding: "6px 12px",
         borderRadius: 10,
-        background: highlight ? "rgba(232,184,74,0.15)" : "rgba(20,30,25,0.6)",
-        border: `1px solid ${highlight ? "rgba(232,184,74,0.5)" : "rgba(111,191,115,0.2)"}`,
+        background: highlight ? "rgba(232,184,74,0.15)" : "rgba(255,233,199,0.07)",
+        border: `1px solid ${highlight ? "rgba(232,184,74,0.5)" : "rgba(255,233,199,0.16)"}`,
         fontSize: 13,
       }}
     >
@@ -635,9 +620,7 @@ function Overlay({ children }) {
         justifyContent: "center",
         textAlign: "center",
         padding: 24,
-        background: "rgba(8,15,12,0.82)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        background: "rgba(30,14,9,0.88)",
       }}
     >
       <div>{children}</div>
@@ -658,7 +641,7 @@ const SLOT_SYMBOLS = [
   { id: "ammo", icon: "🌱", name: "Ammo", desc: ["+3 ammo", "+6 ammo", "+9 ammo"] },
   { id: "gemrain", icon: "💎", name: "Gem Rain", desc: ["Extra gems 10s", "Extra gems 15s", "Extra gems 20s"] },
   { id: "life", icon: "❤️", name: "Extra Life", desc: ["+1 max life", "+2 max life", "+3 max life"] },
-  { id: "iotato", img: "/iotato-coin.jpg", icon: "🥔", name: "$TAT Rain", desc: ["$TAT gems 6s", "$TAT gems 12s", "$TAT gems 18s"] },
+  { id: "iotato", img: import.meta.env.BASE_URL + "iotato-coin.jpg", icon: "🥔", name: "$TAT Rain", desc: ["$TAT gems 6s", "$TAT gems 12s", "$TAT gems 18s"] },
 ];
 
 // Render a slot symbol — image (real coin) if it has one, else its emoji
@@ -758,7 +741,7 @@ function SlotMachine({ onResolve }) {
     >
       <div
         style={{
-          background: "linear-gradient(160deg, rgba(30,40,32,0.96), rgba(18,26,20,0.98))",
+          background: "#1E0E09",
           border: "1px solid rgba(232,184,74,0.5)",
           borderRadius: 18,
           padding: "12px 18px 12px",
@@ -851,12 +834,11 @@ function SlotMachine({ onResolve }) {
 /* ============================================================
    MAIN GAME COMPONENT
    ============================================================ */
-function PotatoDodge({ onSubmitScore, personalBest }) {
+function PotatoDodge({ onSubmitScore, onFinish, personalBest }) {
   const canvasRef = useRef(null);
   const canvasViewRef = useRef({ scale: 1, offX: 0, offY: 0, dpr: 1 });
   const [running, setRunning] = useState(false);
   const [over, setOver] = useState(false);
-  const bonusActive = getBonusAmmo() > 0;
   const [hud, setHud] = useState({
     score: 0,
     lives: 3,
@@ -1011,7 +993,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
       bossIntro: 0,
       levelFlash: 0,
       tierUpFlash: 0,
-      ammo: 3 + getBonusAmmo(),
+      ammo: 3,
       };
     },
     [],
@@ -1218,7 +1200,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
     setupCanvas(stateRef.current);
     setOver(false);
     setRunning(true);
-    // Tell the floating mascot to clear off-screen so the player can focus.
+    // Lets the page hide things that would distract during a run.
     try {
       window.dispatchEvent(new CustomEvent("iotato:game-start"));
     } catch {}
@@ -1411,7 +1393,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
           setFinalStats({ score: Math.floor(s.score), time: s.time, level: s.level });
           setRunning(false);
           setOver(true);
-          // Tell the floating mascot to pop in and taunt the player
+          // Counterpart to iotato:game-start
           try {
             window.dispatchEvent(new CustomEvent("iotato:game-over"));
           } catch {}
@@ -2377,7 +2359,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
             style={{
               padding: "6px 12px",
               borderRadius: 10,
-              background: "rgba(20,30,25,0.6)",
+              background: "rgba(255,233,199,0.07)",
               border: "1px solid rgba(111,191,115,0.2)",
               fontSize: 13,
               display: "flex",
@@ -2427,7 +2409,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
       <div
         style={{ height: 4, borderRadius: 4, overflow: "hidden", marginBottom: 8, background: "rgba(111,191,115,0.1)" }}
       >
-        <div style={{ height: "100%", width: `${lvlProg}%`, background: "linear-gradient(90deg,#6fbf73,#4fd6c4)" }} />
+        <div style={{ height: "100%", width: `${lvlProg}%`, background: "#FFC02E" }} />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
         <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.8, minWidth: 54 }}>🌱 AMMO</span>
@@ -2445,7 +2427,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
             style={{
               height: "100%",
               width: `${(hud.ammo / ammoMax) * 100}%`,
-              background: hud.ammo === 0 ? "rgba(255,107,90,0.6)" : "linear-gradient(90deg,#6fbf73,#a8e0a8)",
+              background: hud.ammo === 0 ? "rgba(255,107,90,0.6)" : "#6fbf73",
             }}
           />
         </div>
@@ -2507,11 +2489,11 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
             <h2
               style={{
                 fontSize: 34,
-                fontWeight: 900,
-                marginBottom: 8,
-                background: "linear-gradient(135deg,#ff8a4a,#e8b84a,#6fbf73)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
+                fontWeight: 400,
+                fontFamily: "var(--display)",
+                lineHeight: 1.05,
+                marginBottom: 12,
+                color: "#FFC02E",
               }}
             >
               Survive the Bear Market
@@ -2586,25 +2568,6 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
                 ⛶ Best played in fullscreen — tap the button below
               </div>
             )}
-            {bonusActive && (
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: "8px 16px",
-                  borderRadius: 999,
-                  background: "linear-gradient(90deg, rgba(232,184,74,0.18), rgba(111,191,115,0.12))",
-                  border: "1px solid rgba(232,184,74,0.5)",
-                  color: "#e8b84a",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  marginBottom: 16,
-                }}
-              >
-                🥔 Secret bonus active: +2 starting ammo
-              </div>
-            )}
             <div>
               <button onClick={start} style={{ ...btnPrimary, padding: "12px 32px", borderRadius: 999, fontSize: 16 }}>
                 Start Game
@@ -2614,7 +2577,7 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
         )}
         {over && (
           <Overlay>
-            <GameOver stats={finalStats} onPlay={start} onSubmit={onSubmitScore} personalBest={personalBest} />
+            <GameOver stats={finalStats} onPlay={start} onSubmit={onSubmitScore} onFinish={onFinish} personalBest={personalBest} />
           </Overlay>
         )}
         {slotOpen && (
@@ -2801,12 +2764,26 @@ function PotatoDodge({ onSubmitScore, personalBest }) {
 }
 
 /* ---------- Game Over with mandatory X-handle ---------- */
-function GameOver({ stats, onPlay, onSubmit, personalBest }) {
+const TAUNTS = [
+  "lol skill issue",
+  "the bear got you, ser",
+  "back to the farm, rookie",
+  "tiny potato, big L",
+  "have you considered NOT dying?",
+  "my grandma scored higher",
+];
+
+function GameOver({ stats, onPlay, onSubmit, onFinish, personalBest }) {
   const [xh, setXh] = useState("");
   const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
   const [rank, setRank] = useState(null);
-  const isBest = !personalBest || stats.score > personalBest.score;
+  const [taunt] = useState(() => TAUNTS[Math.floor(Math.random() * TAUNTS.length)]);
+  // Fixed on mount: saving the new best below must not hide the badge again
+  const [isBest] = useState(() => !personalBest || stats.score > personalBest.score);
+  useEffect(() => {
+    if (onFinish) onFinish(stats);
+  }, []);
   const norm = (r) => {
     let h = r.trim();
     if (h.startsWith("http")) h = h.split("/").pop() || "";
@@ -2836,6 +2813,7 @@ function GameOver({ stats, onPlay, onSubmit, personalBest }) {
   return (
     <div style={{ maxWidth: 340, margin: "0 auto" }}>
       <h3 style={{ fontSize: 30, fontWeight: 800, marginBottom: 6 }}>Game Over</h3>
+      {!isBest && <p style={{ marginBottom: 6, color: "#FFC02E" }}>{taunt}</p>}
       <p style={{ opacity: 0.8, marginBottom: 12 }}>
         Survived <b style={{ color: "#4fd6c4" }}>{stats.time.toFixed(1)}s</b> · scored{" "}
         <b style={{ color: "#e8b84a" }}>{stats.score}</b>
@@ -2843,20 +2821,20 @@ function GameOver({ stats, onPlay, onSubmit, personalBest }) {
       {isBest && (
         <div
           style={{
-            display: "inline-block",
+            display: "table",
+            margin: "0 auto 14px",
             padding: "4px 12px",
             borderRadius: 999,
             fontSize: 12,
             fontWeight: 700,
-            marginBottom: 14,
-            background: "linear-gradient(90deg,#e8b84a,#f7d77a)",
+            background: "#FFC02E",
             color: "#3a2410",
           }}
         >
-          ⭐ New Personal Best!
+          New personal best!
         </div>
       )}
-      {!done ? (
+      {!done && onSubmit ? (
         <>
           <div style={{ textAlign: "left", marginBottom: 12 }}>
             <label style={{ fontSize: 11, fontWeight: 700, opacity: 0.7, display: "block", marginBottom: 6 }}>

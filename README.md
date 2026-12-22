@@ -2,7 +2,11 @@
 
 The official website for **$TAT** — a community meme coin on IOTA Rebased, launched through TokenLabs.
 
-Includes a built-in mini game (Potato Dodge), live leaderboard powered by Supabase, and links to TokenLabs + X.
+Potato on top, soil below: how to buy $TAT, the video series, and Potato Dodge in the cellar. The online leaderboard (Supabase) is optional and shows up by itself when the database is awake.
+
+The dig: seven potatoes are buried on the page (`src/Dig.jsx`). Pull the leaves three times, they land in the sack.
+
+New video: add it on top of `EPISODES` in `src/App.jsx` and put the poster into `public/`.
 
 ---
 
@@ -12,7 +16,7 @@ Includes a built-in mini game (Potato Dodge), live leaderboard powered by Supaba
 - **Vanilla CSS** with design tokens — no Tailwind, custom aesthetic
 - **Canvas 2D** game engine (no game library)
 - **Supabase REST API** — public leaderboard with RLS-protected writes
-- **Fraunces + Plus Jakarta Sans + JetBrains Mono** (Google Fonts)
+- **Bowlby One + Onest**, self-hosted in `public/fonts`
 
 ---
 

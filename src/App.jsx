@@ -1,72 +1,66 @@
-import React, { useState, useEffect, useRef } from "react";
-import PotatoDodge from "./PotatoDodge.jsx";
-import FloatingMascot from "./FloatingMascot.jsx";
-import { fetchLeaderboard, insertScore, fetchTotalGames, fetchMostActivePlayers, fetchTotalPlayTime } from "./supabase.js";
+import React, { Suspense, lazy, useState, useEffect, useRef } from "react";
+import Spud from "./Spud.jsx";
+import { DigProvider, Buried, Sack } from "./Dig.jsx";
+import { fetchLeaderboard, insertScore } from "./supabase.js";
+
+// The game is big, so it only loads when somebody opens it
+const PotatoDodge = lazy(() => import("./PotatoDodge.jsx"));
 
 /* ============================================================
-   IOTATO — Main site
-   Modern earthy/gold/teal aesthetic with the v3 game embedded.
+   IOTATO main site
+   The page runs from the sky down into the soil and back up.
    ============================================================ */
 
 /* ---------- Constants ---------- */
-const X_HANDLE = "@IOTATO_TAT";
 const X_URL = "https://x.com/IOTATO_TAT";
-const WEBSITE_URL = "https://iotato.xyz";
-const TOKENLABS_BUY_URL =
-  "https://tokenlabs.network/forge/0x3493d6a80b40178d896ff5780f07ed46c940e0b3a64479839ad20cc6a1718af3";
-const CONTRACT_ADDRESS =
-  "0x3493d6a80b40178d896ff5780f07ed46c940e0b3a64479839ad20cc6a1718af3";
-// Donation wallet (IOTA Rebased). Tips support giveaways, site dev, and AI tools.
-const DONATE_ADDRESS =
-  "0x34f6947ac4cc834dbc83f5f2d8f4c3f0339abd6a7cb7572de141abbc86f13d95";
-// Competitions run irregularly. Flip this to true when one is live, false between them.
-const COMPETITION_ACTIVE = true;
-// Competition end (7-day run). Update this when you start a new competition.
-// ISO format with timezone so the countdown is the same for everyone.
+const CONTRACT_ADDRESS = "0x3493d6a80b40178d896ff5780f07ed46c940e0b3a64479839ad20cc6a1718af3";
+const TOKENLABS_BUY_URL = `https://tokenlabs.network/forge/${CONTRACT_ADDRESS}`;
+const WALLET_URL = "https://docs.iota.org/users/iota-wallet/getting-started";
+// Donation wallet (IOTA Rebased)
+const DONATE_ADDRESS = "0x34f6947ac4cc834dbc83f5f2d8f4c3f0339abd6a7cb7572de141abbc86f13d95";
+
+// Competitions run irregularly. Set to true and update the end date when one starts.
+const COMPETITION_ACTIVE = false;
 const COMPETITION_END = "2026-06-14T11:30:00+02:00";
 
-const IOTA_VIDEOS = [
+const asset = (file) => `${import.meta.env.BASE_URL}${file}`;
+const ext = { target: "_blank", rel: "noopener noreferrer" };
+
+/* Result of the first Potato Dodge competition */
+const FIRST_HARVEST = [
+  { handle: "@HnasW3765", score: 121876 },
+  { handle: "@Nakanozzc", score: 118364 },
+  { handle: "@Powerplaytz", score: 112010 },
+  { handle: "@Stnkschltz3000", score: 65809 },
+  { handle: "@andres_maki", score: 61540 },
+];
+
+/* The current series. Newest episode first. When a new one is out, add it on top
+   and update NEXT_EPISODE. Posters go into /public. */
+const EPISODES = [
   {
-    title: "TokenLabs: Building the Active Economy",
-    description:
-      "The first IOTA validator with its own utility token. Meet the lab where $TLN, staking, AI, and the IOTA Rebased ecosystem come together.",
-    link: "https://x.com/IOTATO_TAT/status/2055672428794142748/video/1",
-    tags: ["TokenLabs", "TLN", "Active Economy"],
-    poster: "/video-tokenlabs.jpg",
-    featured: true,
+    title: "The coffee is sold. Now who pays?",
+    text: "How the first coffee trade from Nairobi to New Orleans was financed on IOTA.",
+    length: "0:52",
+    link: "https://x.com/IOTATO_TAT/status/2135112711965147609",
+    poster: "ep2.webp",
   },
   {
-    title: "IOTA × TWIN: Bringing the World Onchain",
-    description:
-      "From a sunrise farm to a global ledger — IOTA and TWIN are tokenizing real assets, identity, and trade data at planetary scale.",
-    link: "https://x.com/IOTATO_TAT/status/2055230477485683060/video/1",
-    tags: ["IOTA", "TWIN", "RWA"],
-    poster: "/video-twin.jpg",
+    title: "Same route. Paper or TWIN?",
+    text: "Kenya to the UK by sea. On paper the trade documents took 3 weeks. On TWIN, under 5 minutes.",
+    length: "0:45",
+    link: "https://x.com/IOTATO_TAT/status/2133628806837539090",
+    poster: "ep1.webp",
   },
-  {
-    title: "Trade Lives Behind the Containers",
-    description:
-      "Global trade still runs on paper, bottlenecks, and trust gaps. IOTA's mission: move it all onchain — transparent, verifiable, fast.",
-    link: "https://x.com/IOTATO_TAT/status/1986035918285803889/video/1",
-    tags: ["IOTA", "Trade", "Infrastructure"],
-    poster: "/video-grey.jpg",
-  },
-  {
-    title: "Dominik Forges the Future",
-    description:
-      "Co-founder Dominik Schiener hammering vision into steel. The IOTA story — built block by block, by hand.",
-    link: "https://x.com/IOTATO_TAT/status/1943423404545335314/video/1",
-    tags: ["IOTA", "Founder", "Story"],
-    poster: "/video-smith.jpg",
-  },
-  {
-    title: "Alima Waited Days. IOTA Won't Make Her Wait Again.",
-    description:
-      "An African trader's struggle with paperwork and gatekeepers — and how IOTA's TWIN initiative gives her a fair seat in global commerce.",
-    link: "https://x.com/IOTATO_TAT/status/1991847800095572024/video/1",
-    tags: ["IOTA", "TWIN", "Adoption"],
-    poster: "/video-trader.jpg",
-  },
+];
+const NEXT_EPISODE = "Two identical certificates. One is fake. Can you tell?";
+
+const OLDER_VIDEOS = [
+  { title: "Meet the lab behind $TLN", link: "https://x.com/IOTATO_TAT/status/2055672428794142748/video/1", poster: "video-tokenlabs.webp" },
+  { title: "From a farm to a global ledger", link: "https://x.com/IOTATO_TAT/status/2055230477485683060/video/1", poster: "video-twin.webp" },
+  { title: "Alima waited days for a stamp", link: "https://x.com/IOTATO_TAT/status/1991847800095572024/video/1", poster: "video-trader.webp" },
+  { title: "What sits behind the containers", link: "https://x.com/IOTATO_TAT/status/1986035918285803889/video/1", poster: "video-grey.webp" },
+  { title: "Dominik at the forge", link: "https://x.com/IOTATO_TAT/status/1943423404545335314/video/1", poster: "video-smith.webp" },
 ];
 
 /* ---------- Personal best (localStorage) ---------- */
@@ -98,930 +92,6 @@ function generateVerificationToken(score, time, level, sessionId) {
   return `V-${Math.abs(hash).toString(36).toUpperCase().slice(0, 6)}`;
 }
 
-/* ============================================================
-   NAVIGATION
-   ============================================================ */
-function Nav({ onConnectWallet }) {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  return (
-    <nav
-      className="nav-bar"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 50,
-        padding: "0.85rem 1.5rem",
-        background: scrolled ? "rgba(6, 16, 10, 0.85)" : "transparent",
-        backdropFilter: scrolled ? "blur(14px)" : "none",
-        WebkitBackdropFilter: scrolled ? "blur(14px)" : "none",
-        borderBottom: scrolled ? "1px solid var(--line)" : "1px solid transparent",
-        transition: "all 0.3s ease",
-      }}
-    >
-      <div
-        className="container"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}
-      >
-        <a href="#top" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <img
-            src="/iotato-coin.jpg"
-            alt="IOTATO"
-            style={{ width: 36, height: 36, borderRadius: "50%", boxShadow: "0 0 16px rgba(232,184,74,0.4)" }}
-          />
-          <span
-            className="display nav-logo-text"
-            style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--paper)", letterSpacing: "-0.02em" }}
-          >
-            IOTATO
-          </span>
-        </a>
-        <div style={{ display: "flex", alignItems: "center", gap: 28 }} className="nav-links">
-          {[
-            { href: "#how", label: "How to Buy" },
-            { href: "#game", label: "Game" },
-            { href: "#leaderboard", label: "Leaderboard" },
-            { href: "#videos", label: "Videos" },
-          ].map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              style={{
-                fontSize: "0.92rem",
-                fontWeight: 500,
-                color: "var(--text-dim)",
-                transition: "color 0.15s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--gold-1)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-            >
-              {l.label}
-            </a>
-          ))}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button onClick={onConnectWallet} className="btn btn-secondary" style={{ padding: "0.55rem 1rem", fontSize: "0.8rem" }}>
-            🥔 Connect
-          </button>
-          <a href={TOKENLABS_BUY_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ padding: "0.55rem 1.2rem", fontSize: "0.85rem" }}>
-            Buy $TAT
-          </a>
-        </div>
-      </div>
-      <style>{`
-        @media (max-width: 768px) {
-          .nav-links { display: none !important; }
-        }
-      `}</style>
-    </nav>
-  );
-}
-
-/* ============================================================
-   HERO
-   ============================================================ */
-function Hero({ onPlayClick }) {
-  const [rotation, setRotation] = useState(0);
-  const triggerSpin = () => {
-    setRotation((r) => r + 180);
-  };
-  return (
-    <section
-      id="top"
-      style={{
-        position: "relative",
-        minHeight: "100vh",
-        // iOS Safari: dvh accounts for the dynamic URL bar so the hero isn't oversized
-        ...(typeof CSS !== "undefined" && CSS.supports?.("min-height: 100dvh") ? { minHeight: "100dvh" } : {}),
-        display: "flex",
-        alignItems: "center",
-        overflow: "hidden",
-        paddingTop: "4.5rem",
-        paddingBottom: "2rem",
-      }}
-    >
-      {/* Hero background image — positioned to fill and favor the cute potato at bottom-left */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: "url(/hero-bg.jpg)",
-          backgroundSize: "cover",
-          backgroundPosition: "center 65%",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
-
-      {/* Atmospheric overlays — gentle top, NO heavy darkening at bottom (let image breathe) */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "radial-gradient(ellipse 80% 60% at 30% 40%, rgba(232,184,74,0.08), transparent 60%), linear-gradient(180deg, rgba(6,16,10,0.25) 0%, rgba(6,16,10,0.05) 40%, rgba(6,16,10,0.0) 75%, rgba(6,16,10,0.55) 100%)",
-        }}
-      />
-
-      {/* Bottom transition — very subtle feather only in last 10% so image stays visible */}
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: "12%",
-          background: "linear-gradient(180deg, transparent 0%, var(--bg-0) 100%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Horizon glow */}
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: "55%",
-          height: 180,
-          background:
-            "radial-gradient(ellipse 90% 100% at 50% 50%, rgba(79,214,196,0.18), rgba(79,214,196,0.04) 50%, transparent 70%)",
-          filter: "blur(28px)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Floating particles */}
-      {Array.from({ length: 18 }).map((_, i) => {
-        const x = (i * 7.7 + 5) % 95;
-        const dur = 14 + (i % 5) * 3;
-        const delay = (i * 1.3) % 8;
-        const isTeal = i % 3 === 0;
-        return (
-          <span
-            key={i}
-            style={{
-              position: "absolute",
-              left: `${x}%`,
-              bottom: "-10px",
-              width: 3,
-              height: 3,
-              borderRadius: "50%",
-              background: isTeal ? "rgba(79,214,196,0.85)" : "rgba(127,207,131,0.7)",
-              boxShadow: isTeal ? "0 0 6px rgba(79,214,196,0.6)" : "0 0 6px rgba(127,207,131,0.5)",
-              animation: `driftUp ${dur}s linear ${delay}s infinite`,
-              pointerEvents: "none",
-            }}
-          />
-        );
-      })}
-
-      <div className="container" style={{ position: "relative", zIndex: 2 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "3rem", alignItems: "center" }} className="hero-grid">
-          {/* Left: text */}
-          <div className="fade-up">
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "0.5rem 0.85rem",
-                borderRadius: 999,
-                background: "rgba(111, 191, 115, 0.1)",
-                border: "1px solid rgba(111, 191, 115, 0.3)",
-                color: "var(--green-1)",
-                fontSize: "0.78rem",
-                fontWeight: 600,
-                marginBottom: "1.75rem",
-                backdropFilter: "blur(6px)",
-                WebkitBackdropFilter: "blur(6px)",
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: "var(--green-1)",
-                  animation: "glowPulse 2s infinite",
-                }}
-              />
-              Early build · launched on IOTA Rebased
-            </div>
-
-            <h1
-              className="display"
-              style={{
-                fontSize: "clamp(3.5rem, 10vw, 8.5rem)",
-                fontWeight: 900,
-                margin: "0 0 1.25rem",
-                background: "linear-gradient(135deg, var(--gold-1) 0%, var(--gold-2) 35%, var(--green-1) 75%, var(--teal-1) 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-                filter: "drop-shadow(0 4px 20px rgba(232,184,74,0.15))",
-              }}
-            >
-              IOTATO
-            </h1>
-
-            <p
-              style={{
-                fontSize: "clamp(1.25rem, 2.2vw, 1.65rem)",
-                color: "var(--paper)",
-                fontWeight: 500,
-                lineHeight: 1.3,
-                margin: "0 0 1rem",
-                maxWidth: "32ch",
-              }}
-            >
-              Tiny potato.<br />
-              <span style={{ color: "var(--green-1)", fontFamily: "var(--font-display)", fontStyle: "italic", fontWeight: 600 }}>
-                Serious onchain ambitions.
-              </span>
-            </p>
-
-            <p style={{ fontSize: "1rem", color: "var(--text-dim)", maxWidth: "44ch", margin: "0 0 2rem", lineHeight: 1.6 }}>
-              A community meme coin on IOTA Rebased, launched through TokenLabs. No promises. No roadmap. Just spuds with conviction.
-            </p>
-
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: "2.5rem" }}>
-              <a href={TOKENLABS_BUY_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-                🥔 Buy on TokenLabs
-              </a>
-              <button onClick={onPlayClick} className="btn btn-secondary">
-                ▶ Play Potato Dodge
-              </button>
-              <a href={X_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-                Follow on 𝕏
-              </a>
-            </div>
-
-            {/* Trust badges */}
-            <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "center", paddingTop: "1.5rem", borderTop: "1px solid var(--line)" }}>
-              <BrandBadge img="/iota-logo.png" topLabel="Live on" mainLabel="IOTA Rebased" invert />
-              <BrandBadge img="/tokenlabs.jpg" topLabel="Launched on" mainLabel="TokenLabs" />
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <img
-                  src="/iotato-coin.jpg"
-                  alt="$TAT"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    boxShadow: "0 0 12px rgba(232,184,74,0.4)",
-                  }}
-                />
-                <div style={{ lineHeight: 1.2 }}>
-                  <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--text-faint)" }}>Token</div>
-                  <div style={{ fontWeight: 800, fontSize: "1rem", color: "var(--paper)" }}>$TAT</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: coin showcase */}
-          <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center" }} className="coin-show fade-up">
-            <div
-              style={{
-                position: "absolute",
-                width: 380,
-                height: 380,
-                borderRadius: "50%",
-                background: "radial-gradient(circle, rgba(232,184,74,0.25), transparent 65%)",
-                filter: "blur(40px)",
-                animation: "glowPulse 4s ease-in-out infinite",
-              }}
-            />
-            {/* 3D Flip Coin */}
-            <div
-              onClick={triggerSpin}
-              title="Click me!"
-              style={{
-                position: "relative",
-                width: "min(380px, 80vw)",
-                aspectRatio: "1 / 1",
-                cursor: "pointer",
-                perspective: "1400px",
-                animation: "float 6s ease-in-out infinite",
-                userSelect: "none",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.filter = "brightness(1.08)")}
-              onMouseLeave={(e) => (e.currentTarget.style.filter = "brightness(1)")}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  height: "100%",
-                  transformStyle: "preserve-3d",
-                  transform: `rotateY(${rotation}deg)`,
-                  transition: "transform 0.95s cubic-bezier(0.45, 0.05, 0.25, 1)",
-                }}
-              >
-                {/* Front */}
-                <img
-                  src="/iotato-coin.jpg"
-                  alt="IOTATO coin"
-                  draggable={false}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "50%",
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden",
-                    boxShadow:
-                      "0 24px 80px rgba(232,184,74,0.3), 0 8px 32px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(232,184,74,0.4)",
-                  }}
-                />
-                {/* Back */}
-                <img
-                  src="/iotato-coin-back.jpg"
-                  alt="IOTATO coin back"
-                  draggable={false}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "50%",
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden",
-                    transform: "rotateY(180deg)",
-                    boxShadow:
-                      "0 24px 80px rgba(232,184,74,0.3), 0 8px 32px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(232,184,74,0.4)",
-                  }}
-                />
-              </div>
-            </div>
-            {/* Orbit dots */}
-            {[0, 1, 2, 3].map((i) => {
-              const angle = (i / 4) * Math.PI * 2;
-              const r = 220;
-              return (
-                <span
-                  key={i}
-                  style={{
-                    position: "absolute",
-                    left: `calc(50% + ${Math.cos(angle) * r}px)`,
-                    top: `calc(50% + ${Math.sin(angle) * r}px)`,
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    background: i % 2 === 0 ? "var(--teal-1)" : "var(--green-1)",
-                    boxShadow: `0 0 12px ${i % 2 === 0 ? "rgba(79,214,196,0.8)" : "rgba(127,207,131,0.8)"}`,
-                    animation: `glowPulse ${2 + i * 0.4}s ease-in-out infinite`,
-                  }}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Scroll hint */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-3rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 6,
-            color: "var(--text-faint)",
-            fontSize: "0.7rem",
-            letterSpacing: "0.2em",
-            textTransform: "uppercase",
-            animation: "scrollHint 2.4s ease-in-out infinite",
-          }}
-        >
-          Scroll
-          <span style={{ width: 1, height: 24, background: "var(--line-strong)" }} />
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes driftUp {
-          0% { transform: translateY(0) translateX(0); opacity: 0; }
-          15% { opacity: 0.7; }
-          85% { opacity: 0.7; }
-          100% { transform: translateY(-110vh) translateX(30px); opacity: 0; }
-        }
-        @media (max-width: 900px) {
-          .hero-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
-          .coin-show { order: -1; }
-        }
-      `}</style>
-    </section>
-  );
-}
-
-function BrandBadge({ img, topLabel, mainLabel, invert }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <div
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: "50%",
-          overflow: "hidden",
-          background: invert ? "#fff" : "transparent",
-          padding: invert ? 2 : 0,
-        }}
-      >
-        <img
-          src={img}
-          alt={mainLabel}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-            borderRadius: "50%",
-            filter: invert ? "invert(1)" : "none",
-          }}
-        />
-      </div>
-      <div style={{ lineHeight: 1.2 }}>
-        <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--text-faint)" }}>{topLabel}</div>
-        <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--paper)" }}>{mainLabel}</div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   CONTRACT ADDRESS STRIP
-   ============================================================ */
-function CAStrip() {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard?.writeText(CONTRACT_ADDRESS);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-  return (
-    <div style={{ padding: "0 1.5rem", marginTop: "1.5rem", marginBottom: "1.5rem", position: "relative", zIndex: 5 }}>
-      <div className="container">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            padding: "0.95rem 1.2rem",
-            borderRadius: 14,
-            background: "rgba(15, 34, 24, 0.7)",
-            border: "1px solid var(--line-strong)",
-            backdropFilter: "blur(14px)",
-            WebkitBackdropFilter: "blur(14px)",
-            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.3)",
-            maxWidth: 760,
-            margin: "0 auto",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 900,
-              fontSize: "0.78rem",
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-              color: "var(--gold-1)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            $TAT · CA
-          </div>
-          <code
-            className="mono"
-            style={{
-              flex: 1,
-              fontSize: "0.78rem",
-              color: "var(--text-dim)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {CONTRACT_ADDRESS}
-          </code>
-          <button
-            onClick={copy}
-            style={{
-              padding: "0.45rem 0.95rem",
-              borderRadius: 8,
-              background: copied ? "rgba(127, 207, 131, 0.25)" : "rgba(79, 214, 196, 0.12)",
-              border: `1px solid ${copied ? "var(--green-1)" : "rgba(79, 214, 196, 0.4)"}`,
-              color: copied ? "var(--green-1)" : "var(--teal-1)",
-              fontSize: "0.78rem",
-              fontWeight: 700,
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-              transition: "all 0.15s",
-            }}
-          >
-            {copied ? "✓ Copied" : "Copy"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   HOW TO BUY
-   ============================================================ */
-function HowToBuy() {
-  const steps = [
-    { n: "01", t: "Get an IOTA wallet", d: "Set up a wallet compatible with IOTA Rebased." },
-    { n: "02", t: "Fund it on Rebased", d: "Bridge or buy IOTA on IOTA Rebased." },
-    { n: "03", t: "Buy $TAT on TokenLabs", d: "Find $IOTATO on the Forge and swap." },
-  ];
-  return (
-    <section id="how" className="section">
-      <div className="container">
-        <div style={{ maxWidth: 600, marginBottom: "3rem" }}>
-          <div className="eyebrow">Step by step</div>
-          <h2 className="section-title">How to grab a spud</h2>
-          <p className="section-lead">Three quick steps. Crypto involves risk — do your own research.</p>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 20 }}>
-          {steps.map((s) => (
-            <div
-              key={s.n}
-              style={{
-                position: "relative",
-                padding: "2rem 1.75rem",
-                borderRadius: 18,
-                background: "linear-gradient(180deg, rgba(15, 34, 24, 0.6), rgba(10, 24, 16, 0.4))",
-                border: "1px solid var(--line)",
-                overflow: "hidden",
-                transition: "transform 0.25s, border-color 0.25s",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-4px)";
-                e.currentTarget.style.borderColor = "rgba(232, 184, 74, 0.4)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateY(0)";
-                e.currentTarget.style.borderColor = "var(--line)";
-              }}
-            >
-              <div
-                className="display"
-                style={{
-                  position: "absolute",
-                  top: 12,
-                  right: 18,
-                  fontSize: "4.5rem",
-                  fontWeight: 900,
-                  color: "rgba(232, 184, 74, 0.1)",
-                  lineHeight: 1,
-                }}
-              >
-                {s.n}
-              </div>
-              <div className="eyebrow" style={{ color: "var(--teal-1)" }}>
-                Step {s.n}
-              </div>
-              <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: "1.45rem",
-                  margin: "0.5rem 0 0.6rem",
-                  color: "var(--paper)",
-                }}
-              >
-                {s.t}
-              </h3>
-              <p style={{ color: "var(--text-dim)", fontSize: "0.95rem", margin: 0, lineHeight: 1.55 }}>{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
-   GAME SECTION
-   ============================================================ */
-function GameSection({ gameRef, submitScore, personalBest }) {
-  return (
-    <section ref={gameRef} id="game" className="section" style={{ paddingTop: "4rem", position: "relative" }}>
-      {/* Soft teal glow accent behind the game */}
-      <div
-        style={{
-          position: "absolute",
-          top: "10%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "80%",
-          height: "60%",
-          background: "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(79,214,196,0.08), transparent 70%)",
-          pointerEvents: "none",
-          filter: "blur(40px)",
-        }}
-      />
-      <div className="container" style={{ position: "relative" }}>
-        <div style={{ maxWidth: 600, marginBottom: "2.5rem" }}>
-          <div className="eyebrow">Mini game</div>
-          <h2 className="section-title">Potato Dodge</h2>
-          <p className="section-lead">
-            Survive the candle storm. Collect IOTA & TLN gems. Build combos. Crush the bear market.
-          </p>
-        </div>
-        <PotatoDodge onSubmitScore={submitScore} personalBest={personalBest} />
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
-   COMPETITION COUNTDOWN (live-updating)
-   ============================================================ */
-function Countdown({ end }) {
-  const target = new Date(end).getTime();
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const diff = Math.max(0, target - now);
-  const ended = diff <= 0;
-  const d = Math.floor(diff / 86400000);
-  const h = Math.floor((diff % 86400000) / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  const s = Math.floor((diff % 60000) / 1000);
-  const cell = (val, label) => (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 52 }}>
-      <div
-        style={{
-          fontFamily: "var(--font-display)",
-          fontWeight: 900,
-          fontSize: "1.6rem",
-          lineHeight: 1,
-          color: "var(--paper)",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        {String(val).padStart(2, "0")}
-      </div>
-      <div style={{ fontSize: "0.6rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--text-dim)", marginTop: 4 }}>
-        {label}
-      </div>
-    </div>
-  );
-  if (ended) {
-    return (
-      <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.1rem", color: "var(--gold-1)" }}>
-        ⏱ Competition ended — winners being verified
-      </div>
-    );
-  }
-  return (
-    <div>
-      <div style={{ fontSize: "0.62rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--teal-1)", fontWeight: 700, marginBottom: 8 }}>
-        Ends in
-      </div>
-      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-        {cell(d, "Days")}
-        {cell(h, "Hrs")}
-        {cell(m, "Min")}
-        {cell(s, "Sec")}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   COMPETITION BANNER
-   ============================================================ */
-function CompetitionBanner() {
-  if (!COMPETITION_ACTIVE) {
-    // Between competitions — tease the next one, keep people practicing.
-    return (
-      <div
-        style={{
-          padding: "1.5rem 1.75rem",
-          borderRadius: 22,
-          marginBottom: "2.5rem",
-          position: "relative",
-          overflow: "hidden",
-          background: "linear-gradient(135deg, rgba(79,214,196,0.07), rgba(232,184,74,0.05))",
-          border: "1px solid rgba(111, 191, 115, 0.28)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-        }}
-      >
-        <div style={{ position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 14 }}>
-          <div>
-            <div
-              style={{
-                display: "inline-block",
-                padding: "0.3rem 0.7rem",
-                borderRadius: 999,
-                background: "rgba(111,191,115,0.18)",
-                border: "1px solid rgba(111,191,115,0.4)",
-                color: "var(--mint, #7fcf83)",
-                fontSize: "0.62rem",
-                fontWeight: 800,
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
-                marginBottom: 10,
-              }}
-            >
-              🥔 Competitions
-            </div>
-            <h3 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1.4rem", margin: "0 0 0.3rem", color: "var(--paper)" }}>
-              Next Potato Dodge Competition drops soon
-            </h3>
-            <p style={{ fontSize: "0.9rem", color: "var(--text-dim)", margin: 0, maxWidth: "48ch" }}>
-              Competitions run at random — no fixed schedule. When one starts, the{" "}
-              <b style={{ color: "var(--gold-1)" }}>top 5</b> on the leaderboard win prizes. Practice now so you're ready. Follow {X_HANDLE} for the start signal.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div
-      style={{
-        padding: "1.75rem",
-        borderRadius: 22,
-        marginBottom: "2.5rem",
-        position: "relative",
-        overflow: "hidden",
-        background: "linear-gradient(135deg, rgba(232,184,74,0.12), rgba(79,214,196,0.06))",
-        border: "1px solid rgba(232, 184, 74, 0.4)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,184,74,0.2), transparent 60%)",
-          pointerEvents: "none",
-        }}
-      />
-      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
-        <div>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "0.3rem 0.7rem",
-              borderRadius: 999,
-              background: "linear-gradient(90deg, var(--gold-1), var(--gold-2))",
-              color: "var(--ink)",
-              fontSize: "0.65rem",
-              fontWeight: 800,
-              letterSpacing: "0.2em",
-              textTransform: "uppercase",
-              marginBottom: 10,
-            }}
-          >
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#d83a3a", boxShadow: "0 0 6px #ff5a5a", animation: "pulse 1.5s infinite" }} />
-            Competition Live Now
-          </div>
-          <h3 style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1.5rem", margin: "0 0 0.3rem", color: "var(--paper)" }}>
-            The challenge is on — Top 5 win prizes 🥔
-          </h3>
-          <p style={{ fontSize: "0.9rem", color: "var(--text-dim)", margin: 0, maxWidth: "48ch" }}>
-            It's live! Play Potato Dodge, set your highest score, and enter your real X handle in the game. The top 5
-            spuds on the leaderboard when the timer hits zero win. See the announcement post on {X_HANDLE} for how to be
-            eligible.
-          </p>
-        </div>
-        <Countdown end={COMPETITION_END} />
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   SUPPORT / DONATE SECTION
-   ============================================================ */
-function SupportSection() {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard?.writeText(DONATE_ADDRESS);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-  return (
-    <section className="section" style={{ paddingTop: "1rem", paddingBottom: "1rem" }}>
-      <div className="container">
-        <div
-          style={{
-            maxWidth: 640,
-            margin: "0 auto",
-            padding: "1.5rem 1.6rem",
-            borderRadius: 16,
-            background: "rgba(15, 34, 24, 0.5)",
-            border: "1px solid var(--line-strong)",
-            textAlign: "center",
-          }}
-        >
-          <h3
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 900,
-              fontSize: "1.15rem",
-              margin: "0 0 0.5rem",
-              color: "var(--gold-1)",
-            }}
-          >
-            Support $TAT 🥔
-          </h3>
-          <p style={{ fontSize: "0.9rem", color: "var(--text-dim)", margin: "0 0 1rem", lineHeight: 1.5 }}>
-            IOTATO is a community project built for fun. If you're enjoying it and want to help it grow, any tip is
-            appreciated — donations go toward giveaways &amp; competition prizes, site development, and the AI tools
-            that keep the project moving.
-          </p>
-          <div
-            style={{
-              fontSize: "0.72rem",
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "var(--teal-1)",
-              fontWeight: 700,
-              marginBottom: "0.5rem",
-            }}
-          >
-            Donation address · IOTA Rebased
-          </div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "0.7rem 0.9rem",
-              borderRadius: 12,
-              background: "rgba(10, 18, 14, 0.6)",
-              border: "1px solid var(--line-strong)",
-            }}
-          >
-            <code
-              className="mono"
-              style={{
-                flex: 1,
-                fontSize: "0.74rem",
-                color: "var(--text-dim)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                textAlign: "left",
-              }}
-            >
-              {DONATE_ADDRESS}
-            </code>
-            <button
-              onClick={copy}
-              style={{
-                padding: "0.45rem 0.95rem",
-                borderRadius: 8,
-                background: copied ? "rgba(127, 207, 131, 0.25)" : "rgba(79, 214, 196, 0.12)",
-                border: `1px solid ${copied ? "var(--green-1)" : "rgba(79, 214, 196, 0.4)"}`,
-                color: copied ? "var(--green-1)" : "var(--teal-1)",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 0.15s",
-              }}
-            >
-              {copied ? "✓ Copied" : "Copy"}
-            </button>
-          </div>
-          <p style={{ fontSize: "0.8rem", color: "var(--text-dim)", margin: "0.9rem 0 0", opacity: 0.8 }}>
-            Thanks for keeping $TAT cooking. 🥔🔥
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* Keep only each X handle's HIGHEST score, so the same name can't occupy
-   multiple leaderboard spots. Input rows are already sorted by score desc, so the
-   first time we see a handle it's their best. Case-insensitive on the handle. */
 function dedupeByHandle(rows) {
   const seen = new Set();
   const out = [];
@@ -1034,460 +104,470 @@ function dedupeByHandle(rows) {
   return out;
 }
 
+
+const fmtScore = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
+
 /* ============================================================
-   LEADERBOARD
+   SMALL PIECES
    ============================================================ */
-function Leaderboard({ entries, mostActive, totalGames, totalPlayTime, loading, error, latestId, personalBest, lbRef }) {
-  // Format seconds as "Xd Yh Zm" — day only shown when ≥24h, hour only when ≥1h.
-  const fmtPlayTime = (s) => {
-    if (!Number.isFinite(s) || s <= 0) return null;
-    const days = Math.floor(s / 86400);
-    const hours = Math.floor((s % 86400) / 3600);
-    const mins = Math.floor((s % 3600) / 60);
-    const parts = [];
-    if (days > 0) parts.push(`${days}d`);
-    if (hours > 0 || days > 0) parts.push(`${hours}h`);
-    parts.push(`${mins}m`);
-    return parts.join(" ");
+function useCopy(text) {
+  const [state, setState] = useState("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("done");
+    } catch {
+      setState("failed");
+    }
+    setTimeout(() => setState("idle"), 2000);
   };
-  const playTimeStr = fmtPlayTime(totalPlayTime);
+  return [state, copy];
+}
+
+function CopyAddress({ address, label }) {
+  const [state, copy] = useCopy(address);
   return (
-    <section ref={lbRef} id="leaderboard" className="section">
-      <div className="container" style={{ maxWidth: 1080 }}>
-        <CompetitionBanner />
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "end", gap: 12, marginBottom: "1.5rem" }}>
-          <div>
-            <div className="eyebrow">Live · Powered by Supabase</div>
-            <h2 className="section-title">Leaderboard</h2>
-            {totalGames != null && (
-              <div style={{ fontSize: "0.82rem", color: "var(--text-dim)", marginTop: 4 }}>
-                🥔 {totalGames.toLocaleString()} games played
-              </div>
-            )}
-            {playTimeStr && (
-              <div style={{ fontSize: "0.82rem", color: "var(--text-dim)", marginTop: 2 }}>
-                ⏱️ {playTimeStr} of total play time
-              </div>
-            )}
+    <div className="address">
+      <code>{address}</code>
+      <button type="button" className="btn btn-dark btn-small" onClick={copy} aria-label={`Copy ${label}`}>
+        {state === "done" ? "Copied" : state === "failed" ? "Select it" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+/* Just decoration, but people will pull it anyway */
+function Sprout({ x, delay, flip }) {
+  const [pulled, setPulled] = useState(0);
+  useEffect(() => {
+    if (!pulled) return;
+    const t = setTimeout(() => setPulled(0), 1800);
+    return () => clearTimeout(t);
+  }, [pulled]);
+  return (
+    <button type="button" className="sprout" style={{ left: x }} aria-label="Pull the leaves" onClick={() => setPulled((n) => n + 1)}>
+      {pulled > 0 && <span className="patch-speech from-left" role="status">nope. just leaves.</span>}
+      <svg key={pulled} className={pulled ? "is-pulled" : ""} viewBox="0 0 60 80" style={{ animationDelay: pulled ? undefined : `${delay}s` }} aria-hidden="true">
+        <g transform={flip ? "translate(60 0) scale(-1 1)" : undefined} strokeLinejoin="round" strokeLinecap="round">
+          <path d="M30 82 C29 60 31 44 34 30" stroke="#2F8A3E" strokeWidth="6" fill="none" />
+          <path d="M31 58 C16 58 7 49 5 36 C20 35 30 44 31 58 Z" fill="#3FA34D" />
+          <path d="M32 48 C46 48 55 40 57 27 C43 26 33 35 32 48 Z" fill="#3FA34D" />
+          <path d="M34 32 C26 24 27 13 35 6 C43 14 43 25 34 32 Z" fill="#57BD63" />
+        </g>
+      </svg>
+    </button>
+  );
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+const POKES = [
+  "hey. i just woke up.",
+  "seven others are still buried here.",
+  "pull that flower up there. go on.",
+  "careful, i bruise.",
+  "do i look like fries to you?",
+  "again? really?",
+];
+
+function HeroSpud() {
+  const ref = useRef(null);
+  const [look, setLook] = useState({ x: 0, y: 0 });
+  const [blink, setBlink] = useState(0);
+  const [poke, setPoke] = useState(0);
+
+  useEffect(() => {
+    let frame = 0;
+    const onMove = (e) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const r = ref.current?.getBoundingClientRect();
+        if (!r || r.bottom < 0) return;
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height * 0.45);
+        const d = Math.hypot(dx, dy) || 1;
+        const k = Math.min(1, d / 160);
+        setLook({ x: (dx / d) * k, y: (dy / d) * k });
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    let off;
+    const blinker = setInterval(() => {
+      setBlink(1);
+      off = setTimeout(() => setBlink(0), 130);
+    }, 3900);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+      clearInterval(blinker);
+      clearTimeout(off);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!poke) return;
+    const t = setTimeout(() => setPoke(0), 2600);
+    return () => clearTimeout(t);
+  }, [poke]);
+  const count = useRef(0);
+
+  return (
+    <button
+      type="button"
+      ref={ref}
+      className="hero-spud"
+      aria-label="Poke the potato"
+      onClick={() => {
+        count.current += 1;
+        setPoke(count.current);
+      }}
+    >
+      {poke > 0 && (
+        <span className="speech" key={`s${poke}`} role="status">
+          {POKES[(poke - 1) % POKES.length]}
+        </span>
+      )}
+      <span key={poke} className={poke ? "squish is-poked" : "squish"}>
+        <Spud size="100%" lookX={look.x} lookY={look.y} blink={blink} scared={poke > 0 && poke % 3 === 0} />
+      </span>
+    </button>
+  );
+}
+
+function Sleeper({ className, tilt }) {
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return;
+    const t = setTimeout(() => setAwake(false), 2200);
+    return () => clearTimeout(t);
+  }, [awake]);
+  return (
+    <button
+      type="button"
+      className={`sleeper ${className}`}
+      style={{ "--tilt": `${tilt}deg` }}
+      onClick={() => setAwake(true)}
+      aria-label={awake ? "Awake potato" : "Wake this potato"}
+    >
+      <Spud size="100%" asleep={!awake} scared={awake} arms={false} legs={false} />
+    </button>
+  );
+}
+
+function Hero() {
+  return (
+    <header className="hero" id="top">
+      <nav className="nav wrap" aria-label="Main">
+        <a className="nav-home" href="#top">
+          <Spud size={38} arms={false} legs={false} />
+          <span>$TAT</span>
+        </a>
+        <div className="nav-links">
+          <a href="#buy">Buy</a>
+          <a href="#videos">Videos</a>
+          <a href="/tracker">Tracker</a>
+          <a href={X_URL} {...ext}>X</a>
+        </div>
+      </nav>
+
+      <div className="hero-copy wrap">
+        <p className="hero-line">
+          Tiny potato.
+          <br />
+          Serious onchain ambitions.
+        </p>
+        <div className="hero-side">
+          <p>
+            IOTATO is the meme coin on IOTA that went quiet for months. Potatoes do that. You leave them in the dark and
+            one day they sprout. So here we are.
+          </p>
+          <div className="actions">
+            <a className="btn btn-dark" href={TOKENLABS_BUY_URL} {...ext}>Buy $TAT</a>
+            <a className="btn btn-light" href={X_URL} {...ext}>Follow on X</a>
           </div>
-          {personalBest && (
-            <div style={{ textAlign: "right" }}>
-              <div className="eyebrow">Your best</div>
-              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1.4rem", color: "var(--gold-1)" }}>
-                {personalBest.score}
-                <span style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginLeft: 8 }}>
-                  · {personalBest.time.toFixed(1)}s
-                </span>
-              </div>
+        </div>
+      </div>
+
+      <h1 className="sr-only">IOTATO</h1>
+      <div className="word">
+        <span className="letters letters-a">
+          <span aria-hidden="true">IOTA</span>
+          <Sprout x="7%" delay={0.5} />
+          <Buried id="daisy" className="at-letter" bubble="right" />
+        </span>
+        <span className="letters letters-b">
+          <span className="letters">
+            <span aria-hidden="true">T</span>
+            <Sprout x="52%" delay={0.95} flip />
+          </span>
+          <HeroSpud />
+        </span>
+      </div>
+
+      <div className="ground">
+        <svg className="furrows" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 40 V24 Q50 -2 100 24 T200 24 Q250 0 300 24 T400 22 Q460 -4 520 24 T640 24 Q690 2 740 24 T860 22 Q910 -2 960 24 T1080 24 Q1130 0 1200 24 V40 Z" />
+        </svg>
+        <svg className="roots" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+          <g fill="none" stroke="#7A4527" strokeWidth="5" strokeLinecap="round">
+            <path d="M150 0 C156 40 128 62 138 104 M146 48 C170 66 176 84 172 112" />
+            <path d="M430 0 C424 52 452 70 440 128 M432 60 C410 76 404 90 398 118" />
+            <path d="M700 0 C706 30 690 58 704 92 M701 44 C722 58 734 62 744 90" />
+            <path d="M1010 0 C1000 46 1030 66 1018 140 M1014 58 C988 80 990 100 976 126 M1020 84 C1040 96 1046 110 1050 130" />
+          </g>
+          <g fill="#7A4527">
+            <ellipse cx="60" cy="70" rx="13" ry="8" /><ellipse cx="320" cy="60" rx="9" ry="6" />
+            <ellipse cx="575" cy="44" rx="11" ry="7" /><ellipse cx="860" cy="60" rx="10" ry="7" />
+            <ellipse cx="1140" cy="90" rx="14" ry="9" />
+          </g>
+        </svg>
+        <Sleeper className="s1" tilt={-24} />
+        <Sleeper className="s2" tilt={78} />
+        <Sleeper className="s3" tilt={14} />
+        <Sleeper className="s4" tilt={-70} />
+      </div>
+    </header>
+  );
+}
+
+/* ============================================================
+   BUY
+   ============================================================ */
+function Buy() {
+  return (
+    <section className="band band-soil" id="buy">
+      <div className="wrap buy">
+        <div className="sack">
+          <svg className="sack-shape" viewBox="0 0 440 520" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M150 74 C120 52 116 22 132 8 C160 20 180 8 206 14 C236 4 262 20 306 8 C322 26 316 54 290 74 Z" fill="#C99A5B" />
+            <path d="M148 74 C70 104 20 190 14 320 C10 420 22 500 60 510 C140 524 300 524 380 510 C418 500 430 420 426 320 C420 190 370 104 292 74 Z" fill="#DDB274" />
+            <path d="M372 150 C412 210 426 270 426 320 C430 420 418 500 380 510 C340 517 300 519 262 520 C370 470 404 330 372 150 Z" fill="#C99A5B" />
+            <path d="M140 74 H300" stroke="#2B140C" strokeWidth="13" strokeLinecap="round" />
+            <path d="M296 74 C330 70 344 92 332 112 M296 76 C318 92 316 112 304 126" stroke="#2B140C" strokeWidth="6" fill="none" strokeLinecap="round" />
+          </svg>
+          <Buried id="tiny" className="at-sack" />
+          <div className="sack-label">
+            <p className="sack-name">$TAT</p>
+            <dl>
+              <div><dt>Name</dt><dd>IOTATO</dd></div>
+              <div><dt>Grown on</dt><dd>IOTA Rebased</dd></div>
+              <div><dt>Sold at</dt><dd>TokenLabs</dd></div>
+            </dl>
+            <p className="sack-ca">Contract address</p>
+            <CopyAddress address={CONTRACT_ADDRESS} label="contract address" />
+          </div>
+        </div>
+
+        <div className="buy-steps">
+          <h2>How to get a potato</h2>
+          <ol>
+            <li>
+              <h3>Get the IOTA wallet</h3>
+              <p>It lives in your browser. <a href={WALLET_URL} {...ext}>Here is the official guide.</a></p>
+            </li>
+            <li>
+              <h3>Put some IOTA in it</h3>
+              <p>That is what you swap. Keep a little for gas.</p>
+            </li>
+            <li>
+              <h3>Swap it on TokenLabs</h3>
+              <p>Compare the contract address with the one on the sack first.</p>
+            </li>
+          </ol>
+          <a className="btn btn-gold" href={TOKENLABS_BUY_URL} {...ext}>Buy $TAT on TokenLabs</a>
+          <p className="small">It is a meme coin. No roadmap, no promises. Don't put your fries money in.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   VIDEOS
+   ============================================================ */
+function PlayMark() {
+  return (
+    <span className="play" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+    </span>
+  );
+}
+
+function Videos() {
+  return (
+    <section className="band band-gold" id="videos">
+      <Buried id="shades" className="at-gold" bubble="right" />
+      <div className="wrap">
+        <div className="videos-head">
+          <h2>IOTA in the real world</h2>
+          <p>What the potato does all day: short films about who already uses IOTA, and for what. New ones go up on X.</p>
+        </div>
+        <div className="episodes">
+          {EPISODES.map((v) => (
+            <a key={v.link} className="episode" href={v.link} {...ext}>
+              <span className="episode-pic">
+                <img src={asset(v.poster)} alt="" width="640" height="640" loading="lazy" decoding="async" />
+                <PlayMark />
+                <span className="episode-len">{v.length}</span>
+              </span>
+              <strong>{v.title}</strong>
+              <span>{v.text}</span>
+            </a>
+          ))}
+          <a className="episode episode-next" href={X_URL} {...ext}>
+            <span className="episode-pic">
+              <span className="next-spud"><Spud size="100%" asleep arms={false} legs={false} /></span>
+            </span>
+            <strong>Still growing</strong>
+            <span>{NEXT_EPISODE}</span>
+          </a>
+        </div>
+
+        <h3 className="older-head">Older ones</h3>
+        <ul className="older">
+          {OLDER_VIDEOS.map((v, i) => (
+            <li key={v.link}>
+              {i === 1 && <Buried id="grandpa" className="at-old" />}
+              <a href={v.link} {...ext}>
+                <img src={asset(v.poster)} alt="" width="480" height="320" loading="lazy" decoding="async" />
+                <span>{v.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   CELLAR: Potato Dodge, kept but out of the way
+   ============================================================ */
+function Countdown({ end }) {
+  const [left, setLeft] = useState(() => new Date(end) - Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setLeft(new Date(end) - Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [end]);
+  if (left <= 0) return <>The competition is over. Scores are being checked.</>;
+  const d = Math.floor(left / 864e5);
+  const h = Math.floor((left % 864e5) / 36e5);
+  const m = Math.floor((left % 36e5) / 6e4);
+  return <>Competition is on. {d}d {h}h {m}m left.</>;
+}
+
+function Board({ entries, latestId }) {
+  return (
+    <table className="board">
+      <caption>Best runs</caption>
+      <thead>
+        <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Level</th><th scope="col">Score</th></tr>
+      </thead>
+      <tbody>
+        {entries.slice(0, 10).map((e, i) => (
+          <tr key={e.id} className={e.id === latestId ? "is-you" : undefined}>
+            <td>{i + 1}</td>
+            <td>{e.xHandle}</td>
+            <td>{e.level}</td>
+            <td>{fmtScore(e.score)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Cellar() {
+  const [open, setOpen] = useState(false);
+  const [entries, setEntries] = useState([]);
+  // The online board is optional. If the database is paused the game still
+  // works, it just doesn't ask for a handle.
+  const [online, setOnline] = useState(false);
+  const [latestId, setLatestId] = useState(null);
+  const [personalBest, setPersonalBest] = useState(loadPB);
+  const cabinetRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    cabinetRef.current?.scrollIntoView({ block: "start" });
+    let gone = false;
+    fetchLeaderboard(200)
+      .then((rows) => {
+        if (gone) return;
+        setEntries(rows);
+        setOnline(true);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [open]);
+
+  const saveBest = ({ score, time }) => {
+    if (personalBest && score <= personalBest.score) return;
+    const pb = { score, time, date: new Date().toLocaleDateString() };
+    savePB(pb);
+    setPersonalBest(pb);
+  };
+
+  const submitScore = async ({ xHandle, score, time, level }) => {
+    const sessionId = generateSessionId();
+    const verificationToken = generateVerificationToken(score, time, level, sessionId);
+    try {
+      const inserted = await insertScore({ xHandle, score, time, level, sessionId, verificationToken, plausible: true });
+      setLatestId(inserted.id);
+      const fresh = await fetchLeaderboard(200);
+      setEntries(fresh);
+      const rank = fresh.findIndex((e) => e.id === inserted.id) + 1;
+      return rank > 0 ? rank : null;
+    } catch (e) {
+      console.warn("submitScore error:", e);
+      return null;
+    }
+  };
+
+  return (
+    <section className="band band-deep" id="cellar">
+      <Buried id="chip" className="at-cellar" bubble="right" />
+      <div className="wrap">
+        <div className="cellar">
+          <div>
+            <h2>Down in the cellar</h2>
+            <p>
+              Potato Dodge, our little game from June. Dodge the candles, shoot sprouts at the bear.{" "}
+              {COMPETITION_ACTIVE && <strong><Countdown end={COMPETITION_END} /></strong>}
+            </p>
+            <button type="button" className="btn btn-cream" aria-expanded={open} aria-controls="cabinet" onClick={() => setOpen((v) => !v)}>
+              {open ? "Put the game away" : "Dig out the game"}
+            </button>
+          </div>
+          <div>
+            <h3>Its first and only champions so far</h3>
+            <ol className="champions">
+              {FIRST_HARVEST.map((p) => (
+                <li key={p.handle}>
+                  <a href={`https://x.com/${p.handle.slice(1)}`} {...ext}>{p.handle}</a>
+                  <span>{fmtScore(p.score)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div id="cabinet" ref={cabinetRef}>
+          {open && (
+            <div className="cabinet">
+              <Suspense fallback={<p className="cabinet-wait">Dusting it off…</p>}>
+                <PotatoDodge onSubmitScore={online ? submitScore : null} onFinish={saveBest} personalBest={personalBest} />
+              </Suspense>
+              {entries.length > 0 && <Board entries={dedupeByHandle(entries)} latestId={latestId} />}
             </div>
           )}
         </div>
-
-        {error && (
-          <div
-            style={{
-              padding: "0.95rem 1.2rem",
-              borderRadius: 12,
-              background: "rgba(255, 107, 138, 0.08)",
-              border: "1px solid rgba(255, 107, 138, 0.3)",
-              color: "var(--rose)",
-              fontSize: "0.88rem",
-              marginBottom: 14,
-            }}
-          >
-            Could not reach Supabase: {error}
-          </div>
-        )}
-
-        <div
-          className="lb-two-col"
-          style={{ display: "flex", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}
-        >
-          <div style={{ flex: "2 1 460px", minWidth: 0 }}>
-        {loading ? (
-          <div style={{ textAlign: "center", padding: "3rem", color: "var(--text-dim)" }}>Loading leaderboard…</div>
-        ) : entries.length === 0 ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: "3rem 1.5rem",
-              borderRadius: 18,
-              border: "1px dashed var(--line-strong)",
-              color: "var(--text-dim)",
-            }}
-          >
-            No scores yet. Be the first spud on the board.
-          </div>
-        ) : (
-          <div
-            style={{
-              borderRadius: 18,
-              overflow: "hidden",
-              border: "1px solid var(--line)",
-              background: "rgba(15, 34, 24, 0.4)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
-            }}
-          >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "50px 1fr 100px 80px 80px",
-                padding: "0.85rem 1.25rem",
-                fontSize: "0.7rem",
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
-                color: "var(--text-faint)",
-                fontWeight: 700,
-                borderBottom: "1px solid var(--line)",
-              }}
-            >
-              <div>#</div>
-              <div>Handle</div>
-              <div style={{ textAlign: "right" }}>Score</div>
-              <div style={{ textAlign: "right" }}>Time</div>
-              <div style={{ textAlign: "right" }} className="lb-date">Date</div>
-            </div>
-            {entries.slice(0, 10).map((e, i) => {
-              const rk = i + 1;
-              const med = rk === 1 ? "var(--gold-1)" : rk === 2 ? "#c9c9d4" : rk === 3 ? "#c08858" : null;
-              const isL = e.id === latestId;
-              return (
-                <div
-                  key={e.id}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "50px 1fr 100px 80px 80px",
-                    padding: "0.85rem 1.25rem",
-                    alignItems: "center",
-                    fontSize: "0.92rem",
-                    background: isL ? "rgba(127,207,131,0.08)" : med ? `linear-gradient(90deg, ${med}18, transparent)` : "transparent",
-                    borderTop: i === 0 ? "none" : "1px solid var(--line)",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 800,
-                      color: med || "var(--text-dim)",
-                      fontSize: rk <= 3 ? "1.15rem" : "1rem",
-                    }}
-                  >
-                    {rk <= 3 ? ["🥇", "🥈", "🥉"][rk - 1] : rk}
-                  </div>
-                  <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {e.xHandle}
-                    {isL && rk <= 5 && (
-                      <span
-                        style={{
-                          marginLeft: 8,
-                          padding: "0.15rem 0.55rem",
-                          borderRadius: 999,
-                          background: "linear-gradient(90deg, var(--gold-1), var(--gold-2))",
-                          color: "var(--ink)",
-                          fontSize: "0.62rem",
-                          fontWeight: 800,
-                        }}
-                      >
-                        Top 5!
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ textAlign: "right", fontWeight: 700, color: "var(--gold-1)" }}>{e.score}</div>
-                  <div style={{ textAlign: "right", color: "var(--text-dim)" }}>{e.time.toFixed(1)}s</div>
-                  <div style={{ textAlign: "right", color: "var(--text-faint)", fontSize: "0.78rem" }} className="lb-date">
-                    {e.date}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-          </div>
-
-          {/* MOST ACTIVE PLAYERS CARD */}
-          <div style={{ flex: "1 1 240px", minWidth: 240 }}>
-            <div
-              style={{
-                borderRadius: 18,
-                overflow: "hidden",
-                border: "1px solid var(--line)",
-                background: "rgba(15, 34, 24, 0.4)",
-                backdropFilter: "blur(8px)",
-                WebkitBackdropFilter: "blur(8px)",
-              }}
-            >
-              <div
-                style={{
-                  padding: "0.85rem 1.1rem",
-                  borderBottom: "1px solid var(--line)",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.18em",
-                    textTransform: "uppercase",
-                    color: "var(--text-faint)",
-                    fontWeight: 700,
-                    marginBottom: 2,
-                  }}
-                >
-                  Most Active
-                </div>
-                <div style={{ fontSize: "0.78rem", color: "var(--text-dim)" }}>
-                  Top 10 by games played
-                </div>
-              </div>
-              {mostActive && mostActive.length > 0 ? (
-                mostActive.slice(0, 10).map((p, i) => {
-                  const rk = i + 1;
-                  const med = rk === 1 ? "var(--gold-1)" : rk === 2 ? "#c9c9d4" : rk === 3 ? "#c08858" : null;
-                  return (
-                    <div
-                      key={p.handle + i}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "32px 1fr auto",
-                        gap: 8,
-                        alignItems: "center",
-                        padding: "0.65rem 1.1rem",
-                        borderBottom: i < mostActive.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                        fontSize: "0.86rem",
-                      }}
-                    >
-                      <div
-                        style={{
-                          color: med || "var(--text-faint)",
-                          fontWeight: 700,
-                          fontSize: med ? "1rem" : "0.78rem",
-                          textAlign: "center",
-                        }}
-                      >
-                        {rk <= 3 ? ["🥇", "🥈", "🥉"][rk - 1] : rk}
-                      </div>
-                      <div
-                        style={{
-                          color: "var(--text)",
-                          fontWeight: 600,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {p.handle.startsWith("@") ? p.handle : "@" + p.handle}
-                      </div>
-                      <div
-                        style={{
-                          color: "var(--gold-1)",
-                          fontWeight: 700,
-                          fontVariantNumeric: "tabular-nums",
-                          fontSize: "0.85rem",
-                        }}
-                      >
-                        {p.count}
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div style={{ padding: "1.5rem 1.1rem", textAlign: "center", color: "var(--text-dim)", fontSize: "0.82rem" }}>
-                  {loading ? "Loading…" : "No data yet"}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <style>{`
-          @media (max-width: 600px) {
-            .lb-date { display: none !important; }
-            #leaderboard [style*="50px 1fr 100px 80px 80px"] { grid-template-columns: 40px 1fr 80px 70px !important; }
-          }
-        `}</style>
       </div>
     </section>
-  );
-}
-
-/* ============================================================
-   VIDEO SECTION
-   ============================================================ */
-function VideosSection() {
-  const featured = IOTA_VIDEOS.find((v) => v.featured);
-  const rest = IOTA_VIDEOS.filter((v) => !v.featured);
-  return (
-    <section id="videos" className="section">
-      <div className="container">
-        <div style={{ maxWidth: 600, marginBottom: "3rem" }}>
-          <div className="eyebrow">Watch & learn</div>
-          <h2 className="section-title">IOTATO Video Vault</h2>
-          <p className="section-lead">Videos about IOTA, TWIN, TokenLabs, and real-world adoption. More coming.</p>
-        </div>
-
-        {featured && (
-          <div style={{ marginBottom: 20 }}>
-            <VideoCard video={featured} prominent />
-          </div>
-        )}
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 18 }}>
-          {rest.map((v) => (
-            <VideoCard key={v.link} video={v} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function VideoCard({ video, prominent }) {
-  return (
-    <a
-      href={video.link}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{
-        display: "block",
-        borderRadius: 18,
-        overflow: "hidden",
-        background: "rgba(15, 34, 24, 0.5)",
-        border: `1px solid ${prominent ? "rgba(79, 214, 196, 0.35)" : "var(--line)"}`,
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        transition: "transform 0.25s, border-color 0.25s, box-shadow 0.25s",
-        position: "relative",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-4px)";
-        e.currentTarget.style.borderColor = "rgba(232, 184, 74, 0.5)";
-        e.currentTarget.style.boxShadow = "0 16px 48px rgba(0, 0, 0, 0.4)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.borderColor = prominent ? "rgba(79, 214, 196, 0.35)" : "var(--line)";
-        e.currentTarget.style.boxShadow = "none";
-      }}
-    >
-      <div style={{ position: "relative", aspectRatio: prominent ? "16/7" : "16/9", background: "#04080a", overflow: "hidden" }}>
-        {video.poster ? (
-          <img
-            src={video.poster}
-            alt={video.title}
-            loading="lazy"
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transition: "transform 0.4s ease",
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "radial-gradient(ellipse 60% 60% at 50% 45%, rgba(79,214,196,0.12), transparent 70%), linear-gradient(160deg, #0a1a18, #050c0e)",
-            }}
-          />
-        )}
-        {/* Dark overlay for play button contrast */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 100%)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              width: prominent ? 92 : 64,
-              height: prominent ? 92 : 64,
-              borderRadius: "50%",
-              background: "rgba(255, 255, 255, 0.1)",
-              border: "2px solid rgba(255, 255, 255, 0.65)",
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.6)",
-            }}
-          >
-            <svg width={prominent ? 32 : 22} height={prominent ? 32 : 22} viewBox="0 0 24 24" fill="#fff" style={{ marginLeft: prominent ? 6 : 4 }}>
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </div>
-        </div>
-        <div
-          style={{
-            position: "absolute",
-            top: 12,
-            right: 12,
-            padding: "0.25rem 0.65rem",
-            borderRadius: 999,
-            background: "rgba(0, 0, 0, 0.7)",
-            color: "#fff",
-            fontSize: "0.62rem",
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-          }}
-        >
-          𝕏 · Video
-        </div>
-      </div>
-      <div style={{ padding: prominent ? "1.5rem 1.75rem" : "1.25rem 1.4rem" }}>
-        <h3
-          style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 700,
-            fontSize: prominent ? "1.5rem" : "1.15rem",
-            margin: "0 0 0.55rem",
-            color: "var(--paper)",
-            lineHeight: 1.15,
-          }}
-        >
-          {video.title}
-        </h3>
-        <p style={{ color: "var(--text-dim)", fontSize: prominent ? "0.95rem" : "0.85rem", margin: "0 0 1rem", lineHeight: 1.5 }}>
-          {video.description}
-        </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {video.tags.map((t) => (
-            <span
-              key={t}
-              style={{
-                padding: "0.2rem 0.55rem",
-                borderRadius: 6,
-                background: "rgba(79, 214, 196, 0.1)",
-                border: "1px solid rgba(79, 214, 196, 0.25)",
-                color: "#a8e8dc",
-                fontSize: "0.68rem",
-                fontWeight: 600,
-              }}
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-      </div>
-    </a>
   );
 }
 
@@ -1496,301 +576,49 @@ function VideoCard({ video, prominent }) {
    ============================================================ */
 function Footer() {
   return (
-    <footer style={{ padding: "3rem 1.5rem 2.5rem", borderTop: "1px solid var(--line)", marginTop: "2.5rem" }}>
-      <div className="container">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.75rem", marginBottom: "2rem" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <img src="/iotato-coin.jpg" alt="IOTATO" style={{ width: 44, height: 44, borderRadius: "50%" }} />
-              <span className="display" style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--paper)" }}>
-                IOTATO
-              </span>
-            </div>
-            <p style={{ fontSize: "0.85rem", color: "var(--text-dim)", maxWidth: "26ch", margin: 0, lineHeight: 1.55 }}>
-              Tiny potato. Serious onchain ambitions.
-            </p>
-          </div>
-
-          <div>
-            <div className="eyebrow" style={{ marginBottom: 14 }}>Community</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: "0.9rem" }}>
-              <a href={X_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-dim)" }}>
-                𝕏 Follow on X
-              </a>
-              <a href={TOKENLABS_BUY_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-dim)" }}>
-                🧪 $TAT on TokenLabs
-              </a>
-              <a href="/tracker" style={{ color: "var(--text-dim)" }}>
-                📊 Network Stats Tracker
-              </a>
-            </div>
-          </div>
-
-          <div>
-            <div className="eyebrow" style={{ marginBottom: 14 }}>Built on</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <BrandBadge img="/iota-logo.png" topLabel="Live on" mainLabel="IOTA Rebased" invert />
-              <BrandBadge img="/tokenlabs.jpg" topLabel="Launched on" mainLabel="TokenLabs" />
-            </div>
-          </div>
+    <footer className="band band-soil footer">
+      <Buried id="sweetie" className="at-footer" bubble="right" />
+      <div className="wrap footer-top">
+        <div className="footer-spud"><Spud size="100%" asleep arms={false} legs={false} /></div>
+        <div>
+          <h2>Water the potato</h2>
+          <p>
+            IOTATO is a community project built for fun. Tips go into giveaways, this site and the tools that keep it
+            going. This is the donation address on IOTA:
+          </p>
+          <CopyAddress address={DONATE_ADDRESS} label="donation address" />
         </div>
-
-        <div
-          style={{
-            paddingTop: "1.5rem",
-            borderTop: "1px solid var(--line)",
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            gap: 10,
-            fontSize: "0.78rem",
-            color: "var(--text-faint)",
-          }}
-        >
-          <div>© {new Date().getFullYear()} IOTATO. Built by the community.</div>
-          <div>Not affiliated with IOTA Foundation or TokenLabs unless stated · Not financial advice · DYOR</div>
+      </div>
+      <div className="wrap footer-end">
+        <Buried id="goldie" className="at-end" bubble="right" />
+        <div className="footer-links">
+          <a href={X_URL} {...ext}>@IOTATO_TAT on X</a>
+          <a href={TOKENLABS_BUY_URL} {...ext}>TokenLabs</a>
+          <a href="/tracker">IOTA network tracker</a>
         </div>
+        <p className="small">
+          IOTATO is a community meme coin. Nothing on this site is financial advice. Crypto is risky and you can lose
+          what you put in. Do your own research.
+        </p>
       </div>
     </footer>
   );
 }
 
 /* ============================================================
-   WALLET MODAL (placeholder)
-   ============================================================ */
-function WalletModal({ open, onClose }) {
-  if (!open) return null;
-  return (
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 70,
-        background: "rgba(0, 0, 0, 0.75)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 20,
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          maxWidth: 440,
-          width: "100%",
-          background: "linear-gradient(135deg, rgba(15, 34, 24, 0.98), rgba(10, 24, 16, 0.98))",
-          border: "1px solid rgba(79, 214, 196, 0.4)",
-          borderRadius: 20,
-          padding: "2rem 1.75rem",
-          position: "relative",
-        }}
-      >
-        <button
-          onClick={onClose}
-          style={{
-            position: "absolute",
-            top: 14,
-            right: 14,
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            background: "rgba(255, 255, 255, 0.06)",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            color: "var(--text)",
-            cursor: "pointer",
-            fontSize: 16,
-          }}
-        >
-          ×
-        </button>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-          <img src="/iotato-coin.jpg" alt="" style={{ width: 64, height: 64, borderRadius: "50%", boxShadow: "0 8px 24px rgba(232,184,74,0.4)" }} />
-        </div>
-        <h3
-          style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 700,
-            fontSize: "1.5rem",
-            textAlign: "center",
-            margin: "0 0 0.5rem",
-            color: "var(--paper)",
-          }}
-        >
-          Wallet login coming soon
-        </h3>
-        <p style={{ fontSize: "0.92rem", color: "var(--text-dim)", textAlign: "center", margin: "0 0 1rem", lineHeight: 1.55 }}>
-          Cooking the IOTATO NFT collection on IOTA Rebased. Wallet login drops with the NFTs.
-        </p>
-        <div style={{ textAlign: "center", fontSize: "0.78rem", color: "var(--text-faint)" }}>
-          Follow {X_HANDLE} for the drop date.
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   ROOT APP
+   APP
    ============================================================ */
 export default function App() {
-  const [entries, setEntries] = useState([]);
-  const [totalGames, setTotalGames] = useState(null);
-  const [totalPlayTime, setTotalPlayTime] = useState(null);
-  const [mostActive, setMostActive] = useState([]);
-  const [latestId, setLatestId] = useState(null);
-  const [personalBest, setPersonalBest] = useState(() => loadPB());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [walletOpen, setWalletOpen] = useState(false);
-  const [bonusToast, setBonusToast] = useState(null);
-  const gameRef = useRef(null);
-  const lbRef = useRef(null);
-
-  const handleBonusUnlocked = (isFirst) => {
-    setBonusToast(isFirst ? "first" : "repeat");
-    setTimeout(() => setBonusToast(null), 6000);
-  };
-
-  useEffect(() => {
-    fetchLeaderboard(200)
-      .then((rows) => {
-        setEntries(rows);
-        setLoading(false);
-      })
-      .catch((e) => {
-        setError(e.message);
-        setLoading(false);
-      });
-    // Total games played (independent of the leaderboard rows)
-    fetchTotalGames()
-      .then((n) => setTotalGames(n))
-      .catch(() => setTotalGames(null));
-    // Most active players (top 10 by games played)
-    fetchMostActivePlayers(10, 1000)
-      .then((list) => setMostActive(list))
-      .catch(() => setMostActive([]));
-    // Total play time across all games (in seconds)
-    fetchTotalPlayTime()
-      .then((s) => setTotalPlayTime(s))
-      .catch(() => setTotalPlayTime(null));
-  }, []);
-
-  const submitScore = async ({ xHandle, score, time, level }) => {
-    const sessionId = generateSessionId();
-    const verificationToken = generateVerificationToken(score, time, level, sessionId);
-    try {
-      const inserted = await insertScore({
-        xHandle,
-        score,
-        time,
-        level,
-        sessionId,
-        verificationToken,
-        plausible: true,
-      });
-      setLatestId(inserted.id);
-      const fresh = await fetchLeaderboard(200);
-      setEntries(fresh);
-      fetchTotalGames().then((n) => setTotalGames(n)).catch(() => {});
-      fetchMostActivePlayers(10, 1000).then((l) => setMostActive(l)).catch(() => {});
-      fetchTotalPlayTime().then((s) => setTotalPlayTime(s)).catch(() => {});
-      if (!personalBest || score > personalBest.score) {
-        const pb = { score, time, date: new Date().toLocaleDateString() };
-        savePB(pb);
-        setPersonalBest(pb);
-      }
-      const rank = fresh.findIndex((e) => e.id === inserted.id) + 1;
-      setTimeout(() => lbRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
-      return rank > 0 ? rank : null;
-    } catch (e) {
-      console.warn("submitScore error:", e);
-      setError(e.message);
-      return null;
-    }
-  };
-
-  const scrollToGame = () => gameRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-
   return (
-    <>
-      <div className="aurora-bg" aria-hidden="true" />
-      <Nav onConnectWallet={() => setWalletOpen(true)} />
-      <FloatingMascot onBonusUnlocked={handleBonusUnlocked} />
-      {bonusToast && (
-        <div
-          style={{
-            position: "fixed",
-            top: 80,
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 60,
-            padding: "14px 22px",
-            borderRadius: 16,
-            background: "linear-gradient(135deg, rgba(20,30,25,0.96), rgba(40,30,15,0.96))",
-            border: "1px solid rgba(232,184,74,0.7)",
-            color: "#fff5d0",
-            fontSize: 15,
-            fontWeight: 600,
-            boxShadow: "0 8px 32px rgba(232,184,74,0.35)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            animation: "bubbleIn 0.4s ease-out",
-          }}
-        >
-          <span style={{ fontSize: 24 }}>{bonusToast === "first" ? "🏆" : "🔨"}</span>
-          <div>
-            <div style={{ fontWeight: 700, color: "#e8b84a" }}>
-              {bonusToast === "first" ? "Secret found!" : "Already unlocked"}
-            </div>
-            <div style={{ fontSize: 13, opacity: 0.9 }}>
-              {bonusToast === "first" ? "+2 starting ammo unlocked for next run" : "Nice swing, ser 🥔"}
-            </div>
-          </div>
-        </div>
-      )}
-      <Hero onPlayClick={scrollToGame} />
-      <CAStrip />
-      <HowToBuy />
-      <GameSection gameRef={gameRef} submitScore={submitScore} personalBest={personalBest} />
-      <Leaderboard
-        entries={dedupeByHandle(entries)}
-        mostActive={mostActive}
-        totalGames={totalGames}
-        totalPlayTime={totalPlayTime}
-        loading={loading}
-        error={error}
-        latestId={latestId}
-        personalBest={personalBest}
-        lbRef={lbRef}
-      />
-      <SupportSection />
-      <VideosSection />
-
-      <section className="section" style={{ paddingTop: "2rem", paddingBottom: "2rem" }}>
-        <div className="container">
-          <div
-            style={{
-              padding: "1.4rem 1.75rem",
-              borderRadius: 14,
-              background: "rgba(232, 184, 74, 0.06)",
-              border: "1px solid rgba(232, 184, 74, 0.25)",
-              fontSize: "0.88rem",
-              color: "var(--text-dim)",
-              textAlign: "center",
-            }}
-          >
-            <strong style={{ color: "var(--gold-1)" }}>Disclaimer.</strong> IOTATO is a community/meme coin. Nothing on this site is
-            financial advice. Crypto involves risk. DYOR.
-          </div>
-        </div>
-      </section>
-
+    <DigProvider>
+      <Hero />
+      <main>
+        <Buy />
+        <Videos />
+        <Cellar />
+      </main>
       <Footer />
-      <WalletModal open={walletOpen} onClose={() => setWalletOpen(false)} />
-    </>
+      <Sack />
+    </DigProvider>
   );
 }

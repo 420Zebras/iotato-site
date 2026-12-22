@@ -412,10 +412,23 @@ function computeStats(records, epochMap, peakRecords) {
     if (dt <= 0) continue;
     // Guard against absurd values from a 1-checkpoint gap with a near-zero dt.
     const tps = Number(b.ntx - a.ntx) / dt;
-    if (tps > peakTps) { peakTps = tps; peakTs = b.ts; }
+    if (tps > peakTps) { peakTps = tps; peakTs = (a.ts + b.ts) / 2; }
   }
   // Peak can never be below the window average (a part can't be less than the whole's mean).
   if (peakTps < avgTps) peakTps = avgTps;
+
+  // The chart series is built from coarse samples, so a short peak found in the
+  // dense data may sit ABOVE every coarse point — which would make the peak dot
+  // float above the line. Insert the peak as a real point so the line actually
+  // reaches it and the dot sits on the curve. Only inserts when the peak exceeds
+  // the nearby coarse values (i.e. when the dense pass found something extra).
+  if (series.length && peakTps > 0) {
+    const nearbyMax = Math.max(...series.map((p) => p.tps));
+    if (peakTps > nearbyMax) {
+      series.push({ t: peakTs, tps: peakTps });
+      series.sort((p, q) => p.t - q.t);
+    }
+  }
 
   // ---- Burn: total gas fees burned over the window ----
   // Group walked checkpoints by epoch so we know which epochs the window touches

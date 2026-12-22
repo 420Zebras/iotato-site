@@ -3,14 +3,32 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
-    { "source": "/tracker", "destination": "/tracker.html" },
-    { "source": "/((?!api/|tracker).*)", "destination": "/" }
+    {
+      "source": "/tracker",
+      "destination": "/tracker.html"
+    },
+    {
+      "source": "/((?!api/|tracker).*)",
+      "destination": "/"
+    }
   ],
   "headers": [
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]
