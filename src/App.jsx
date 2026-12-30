@@ -1,6 +1,12 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import Spud from "./Spud.jsx";
 import { DigProvider, Buried, Sack } from "./Dig.jsx";
+import Ask from "./Ask.jsx";
+import Maker from "./Maker.jsx";
+import { Wave, Edge, Tape, Pile, Rope, useTilt } from "./Fun.jsx";
+import { burst, useSeen } from "./motion.js";
+import { useField, TARGET_IOTA, SNAPSHOT_DATE } from "./live.js";
 import { fetchLeaderboard, insertScore } from "./supabase.js";
 
 // The game is big, so it only loads when somebody opens it
@@ -35,9 +41,38 @@ const FIRST_HARVEST = [
   { handle: "@andres_maki", score: 61540 },
 ];
 
-/* The current series. Newest episode first. When a new one is out, add it on top
-   and update NEXT_EPISODE. Posters go into /public. */
+/* The big one, shown above the episodes. Posters go into /public. */
+const FEATURE = {
+  title: "One second on IOTA",
+  text: "Pour yourself a coffee. In less time than that, a document for a load of coffee in Nairobi was sealed and entered on IOTA. This film stops that second and goes inside.",
+  length: "1:54",
+  link: "https://x.com/IOTATO_TAT/status/2137579334554747351",
+  poster: "film-second.webp",
+};
+
+/* The series. Newest episode first, new ones go on top. */
 const EPISODES = [
+  {
+    title: "Four strangers, one question",
+    text: "An exporter, a grandmother, a job applicant and a doctor. All of them get asked: can you prove it?",
+    length: "1:02",
+    link: "https://x.com/IOTATO_TAT/status/2136790384084652426",
+    poster: "ep5.webp",
+  },
+  {
+    title: "40 people. One pen.",
+    text: "The river is rising and everybody needs shelter. When does the last one get in? Based on a pilot in Japan.",
+    length: "0:45",
+    link: "https://x.com/IOTATO_TAT/status/2135784525712294091",
+    poster: "ep4.webp",
+  },
+  {
+    title: "Watch a fake being made",
+    text: "Two certificates. Same name, same grade, same seal. You can't tell which one is real. A scan can.",
+    length: "0:43",
+    link: "https://x.com/IOTATO_TAT/status/2135169576476287412",
+    poster: "ep3.webp",
+  },
   {
     title: "The coffee is sold. Now who pays?",
     text: "How the first coffee trade from Nairobi to New Orleans was financed on IOTA.",
@@ -53,7 +88,19 @@ const EPISODES = [
     poster: "ep1.webp",
   },
 ];
-const NEXT_EPISODE = "Two identical certificates. One is fake. Can you tell?";
+/* The last tile. It asks for ideas under the newest episode. */
+const NEXT_EPISODE = {
+  title: "What should we film next?",
+  text: "Five episodes are out. Tell the potato on X which real use of IOTA you want to see.",
+  link: EPISODES[0].link,
+};
+
+/* Short clips with the potatoes from this site. They play right here. */
+const CLIPS = [
+  { title: "Hot tub", text: "nobody tell them.", file: "clips/hot-tub.mp4", poster: "clip-hot-tub.webp" },
+  { title: "Never sold", text: "he didn't hodl. he overslept.", file: "clips/never-sold.mp4", poster: "clip-never-sold.webp" },
+  { title: "Daisy and the bee", text: "happens to the best of us.", file: "clips/daisy-and-the-bee.mp4", poster: "clip-daisy.webp" },
+];
 
 const OLDER_VIDEOS = [
   { title: "Meet the lab behind $TLN", link: "https://x.com/IOTATO_TAT/status/2055672428794142748/video/1", poster: "video-tokenlabs.webp" },
@@ -129,7 +176,7 @@ function CopyAddress({ address, label }) {
   return (
     <div className="address">
       <code>{address}</code>
-      <button type="button" className="btn btn-dark btn-small" onClick={copy} aria-label={`Copy ${label}`}>
+      <button type="button" className="btn btn-dark btn-small" onClick={(e) => { copy(); burst(e.currentTarget); }} aria-label={`Copy ${label}`}>
         {state === "done" ? "Copied" : state === "failed" ? "Select it" : "Copy"}
       </button>
     </div>
@@ -171,7 +218,7 @@ const POKES = [
   "again? really?",
 ];
 
-function HeroSpud() {
+function HeroSpud({ onPoke }) {
   const ref = useRef(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [blink, setBlink] = useState(0);
@@ -222,6 +269,8 @@ function HeroSpud() {
       onClick={() => {
         count.current += 1;
         setPoke(count.current);
+        onPoke();
+        burst(ref.current, ["#4a2416", "#7a4527", "#3fa34d"], 14);
       }}
     >
       {poke > 0 && (
@@ -256,9 +305,29 @@ function Sleeper({ className, tilt }) {
   );
 }
 
+/* One letter of the big word. They grow out of the ground, and hop when
+   the potato gets poked or the mouse touches them. */
+function Letters({ text, from, hop }) {
+  return [...text].map((c, i) => (
+    <span key={i} className="grow" style={{ "--g": from + i }} aria-hidden="true">
+      <span key={hop} className={hop ? "hop is-hop" : "hop"} style={{ "--h": 4 - (from + i) }}>{c}</span>
+    </span>
+  ));
+}
+
+const Cloud = ({ className }) => (
+  <svg className={`cloud ${className}`} viewBox="0 0 220 90" aria-hidden="true">
+    <path d="M30 86 C4 86 2 56 28 54 C26 26 62 18 76 38 C86 6 142 4 146 42 C176 28 200 48 190 66 C214 66 212 86 194 86 Z" fill="#dccfff" />
+  </svg>
+);
+
 function Hero() {
+  const [hop, setHop] = useState(0);
   return (
     <header className="hero" id="top">
+      <Cloud className="c1" />
+      <Cloud className="c2" />
+      <Cloud className="c3" />
       <nav className="nav wrap" aria-label="Main">
         <a className="nav-home" href="#top">
           <Spud size={38} arms={false} legs={false} />
@@ -266,6 +335,7 @@ function Hero() {
         </a>
         <div className="nav-links">
           <a href="#buy">Buy</a>
+          <a href="#make">Make</a>
           <a href="#videos">Videos</a>
           <a href="/tracker">Tracker</a>
           <a href={X_URL} {...ext}>X</a>
@@ -293,16 +363,16 @@ function Hero() {
       <h1 className="sr-only">IOTATO</h1>
       <div className="word">
         <span className="letters letters-a">
-          <span aria-hidden="true">IOTA</span>
-          <Sprout x="7%" delay={0.5} />
+          <Letters text="IOTA" from={0} hop={hop} />
+          <Sprout x="7%" delay={1.5} />
           <Buried id="daisy" className="at-letter" bubble="right" />
         </span>
         <span className="letters letters-b">
           <span className="letters">
-            <span aria-hidden="true">T</span>
-            <Sprout x="52%" delay={0.95} flip />
+            <Letters text="T" from={4} hop={hop} />
+            <Sprout x="52%" delay={1.8} flip />
           </span>
-          <HeroSpud />
+          <HeroSpud onPoke={() => setHop((n) => n + 1)} />
         </span>
       </div>
 
@@ -329,6 +399,66 @@ function Hero() {
         <Sleeper className="s4" tilt={-70} />
       </div>
     </header>
+  );
+}
+
+/* ============================================================
+   RIPENESS: how far $TAT is on the launch curve at TokenLabs
+   ============================================================ */
+const PLANTS = 20;
+
+/* Counts up once when the number comes into view */
+function useCount(to, go) {
+  const [n, setN] = useState(to);
+  useEffect(() => {
+    if (!go || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setN(to);
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 1100);
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, go]);
+  return n;
+}
+
+function Ripeness() {
+  const [ref, field] = useField();
+  const share = field.done ? 1 : Math.min(1, field.iota / TARGET_IOTA);
+  const grown = share * PLANTS;
+  const seen = useSeen(ref, 0.35);
+  const count = useCount(Math.floor(share * 100), seen);
+  return (
+    <div className={seen ? "ripe is-seen" : "ripe"} ref={ref}>
+      <div className="ripe-head">
+        <h3>How ripe is $TAT?</h3>
+        <p className="ripe-number">{field.done ? "Ripe" : `${count}%`}</p>
+      </div>
+      <div className="ripe-row" aria-hidden="true">
+        {Array.from({ length: PLANTS }, (_, i) => {
+          const k = Math.max(0, Math.min(1, grown - i));
+          return (
+            <span key={i} className={k > 0 ? "is-up" : ""} style={{ "--k": k > 0 ? 0.35 + k * 0.65 : 1, "--d": `${i * 45}ms` }}>
+              {k > 0 ? <Spud size="100%" asleep={k < 1} arms={false} legs={false} /> : <i />}
+            </span>
+          );
+        })}
+      </div>
+      <div className="ripe-foot">
+        <p>
+          {field.done
+            ? "The field is full. $TAT leaves the TokenLabs launchpad and trades in a normal pool."
+            : `${fmtScore(field.iota)} of ${fmtScore(TARGET_IOTA)} IOTA are in the field. Once it is full, $TAT leaves the TokenLabs launchpad and gets a normal trading pool.`}
+        </p>
+        <p>
+          {fmtScore(field.dug / 1e6)} million $TAT are out of the ground so far. This goes up when people buy and down
+          when they sell. <span>{field.live ? "Read from IOTA just now." : `As of ${SNAPSHOT_DATE}.`}</span>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -361,7 +491,7 @@ function Buy() {
         </div>
 
         <div className="buy-steps">
-          <h2>How to get a potato</h2>
+          <Wave>How to get a potato</Wave>
           <ol>
             <li>
               <h3>Get the IOTA wallet</h3>
@@ -380,6 +510,10 @@ function Buy() {
           <p className="small">It is a meme coin. No roadmap, no promises. Don't put your fries money in.</p>
         </div>
       </div>
+      <div className="wrap">
+        <Ripeness />
+      </div>
+      <Tape />
     </section>
   );
 }
@@ -398,12 +532,25 @@ function PlayMark() {
 function Videos() {
   return (
     <section className="band band-gold" id="videos">
+      <Edge color="var(--gold)" />
       <Buried id="shades" className="at-gold" bubble="right" />
       <div className="wrap">
         <div className="videos-head">
-          <h2>IOTA in the real world</h2>
+          <Wave>IOTA in the real world</Wave>
           <p>What the potato does all day: short films about who already uses IOTA, and for what. New ones go up on X.</p>
         </div>
+        <a className="feature episode" href={FEATURE.link} {...ext}>
+          <span className="episode-pic">
+            <img src={asset(FEATURE.poster)} alt="" width="900" height="900" loading="lazy" decoding="async" />
+            <PlayMark />
+            <span className="episode-len">{FEATURE.length}</span>
+          </span>
+          <span className="feature-copy">
+            <strong>{FEATURE.title}</strong>
+            <span>{FEATURE.text}</span>
+            <span className="btn btn-dark">Watch on X</span>
+          </span>
+        </a>
         <div className="episodes">
           {EPISODES.map((v) => (
             <a key={v.link} className="episode" href={v.link} {...ext}>
@@ -416,12 +563,12 @@ function Videos() {
               <span>{v.text}</span>
             </a>
           ))}
-          <a className="episode episode-next" href={X_URL} {...ext}>
+          <a className="episode episode-next" href={NEXT_EPISODE.link} {...ext}>
             <span className="episode-pic">
               <span className="next-spud"><Spud size="100%" asleep arms={false} legs={false} /></span>
             </span>
-            <strong>Still growing</strong>
-            <span>{NEXT_EPISODE}</span>
+            <strong>{NEXT_EPISODE.title}</strong>
+            <span>{NEXT_EPISODE.text}</span>
           </a>
         </div>
 
@@ -437,6 +584,97 @@ function Videos() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   CLIPS: the potatoes, no IOTA news in here
+   ============================================================ */
+function Clip({ clip, playing, onPlay }) {
+  const video = useRef(null);
+  // Only one clip talks at a time
+  useEffect(() => {
+    if (!playing) video.current?.pause();
+  }, [playing]);
+  const [started, setStarted] = useState(false);
+  return (
+    <figure className="clip">
+      <div className="clip-pic">
+        {started ? (
+          <video ref={video} src={asset(clip.file)} poster={asset(clip.poster)} controls autoPlay playsInline onPlay={onPlay} />
+        ) : (
+          <button
+            type="button"
+            aria-label={`Play ${clip.title}`}
+            onClick={() => {
+              setStarted(true);
+              onPlay();
+            }}
+          >
+            <img src={asset(clip.poster)} alt="" width="560" height="560" loading="lazy" decoding="async" />
+            <PlayMark />
+          </button>
+        )}
+      </div>
+      <figcaption>
+        <strong>{clip.title}</strong>
+        <span>{clip.text}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Clips() {
+  const [playing, setPlaying] = useState(null);
+  return (
+    <section className="band band-soil" id="clips">
+      <Edge color="var(--soil)" />
+      <div className="wrap">
+        <div className="videos-head">
+          <Wave>Meanwhile, underground</Wave>
+          <p>Fifteen seconds each, with sound. The cast is buried somewhere on this page.</p>
+        </div>
+        <div className="clips">
+          {CLIPS.map((c) => (
+            <Clip key={c.file} clip={c} playing={playing === c.file} onPlay={() => setPlaying(c.file)} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   STORY
+   ============================================================ */
+const STORY = [
+  { when: "First life", what: "The first $TAT grows on IOTA EVM, a side network that closes for good in January 2027.", look: { asleep: true, skin: "#D9A35B", shade: "#BD8440" } },
+  { when: "May 2026", what: "Planted again, this time on IOTA itself, through the TokenLabs launchpad.", look: { asleep: true } },
+  { when: "June 2026", what: "Potato Dodge week. More than 200 games, five winners, one angry bear.", look: { scared: true } },
+  { when: "Summer and autumn", what: "Nothing. Potatoes do that.", look: { asleep: true } },
+  { when: "December 2026", what: "It sprouts. Five episodes, one long film and this page.", look: {} },
+  { when: "Next", what: "No fake roadmap. When there is something to show, it will be here.", look: null },
+];
+
+function Story() {
+  return (
+    <section className="band band-deep" id="story">
+      <Edge color="var(--deep)" />
+      <div className="wrap">
+        <Wave>The life of a potato</Wave>
+        <ol className="story">
+          {STORY.map((x, i) => (
+            <li key={x.when}>
+              <span className="story-spud" style={{ "--s": `${54 + i * 9}px` }}>
+                {x.look ? <Spud size="100%" {...x.look} arms={false} legs={false} /> : <i aria-hidden="true">?</i>}
+              </span>
+              <h3>{x.when}</h3>
+              <p>{x.what}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -534,7 +772,7 @@ function Cellar() {
       <div className="wrap">
         <div className="cellar">
           <div>
-            <h2>Down in the cellar</h2>
+            <Wave>Down in the cellar</Wave>
             <p>
               Potato Dodge, our little game from June. Dodge the candles, shoot sprouts at the bear.{" "}
               {COMPETITION_ACTIVE && <strong><Countdown end={COMPETITION_END} /></strong>}
@@ -574,14 +812,15 @@ function Cellar() {
 /* ============================================================
    FOOTER
    ============================================================ */
-function Footer() {
+function Footer({ mine }) {
   return (
     <footer className="band band-soil footer">
+      <Edge color="var(--soil)" />
       <Buried id="sweetie" className="at-footer" bubble="right" />
       <div className="wrap footer-top">
         <div className="footer-spud"><Spud size="100%" asleep arms={false} legs={false} /></div>
         <div>
-          <h2>Water the potato</h2>
+          <Wave>Water the potato</Wave>
           <p>
             IOTATO is a community project built for fun. Tips go into giveaways, this site and the tools that keep it
             going. This is the donation address on IOTA:
@@ -601,6 +840,8 @@ function Footer() {
           what you put in. Do your own research.
         </p>
       </div>
+      <p className="wrap pile-note">Potatoes don't bruise. Throw one.</p>
+      <Pile mine={mine} />
     </footer>
   );
 }
@@ -609,16 +850,25 @@ function Footer() {
    APP
    ============================================================ */
 export default function App() {
+  // The potato somebody made up there also lands in the pile down here
+  const [mine, setMine] = useState(null);
+  useTilt();
   return (
     <DigProvider>
       <Hero />
       <main>
         <Buy />
+        <Maker onMade={setMine} />
         <Videos />
+        <Ask />
+        <Clips />
+        <Story />
         <Cellar />
       </main>
-      <Footer />
+      <Footer mine={mine} />
+      <Rope />
       <Sack />
+      <Analytics />
     </DigProvider>
   );
 }

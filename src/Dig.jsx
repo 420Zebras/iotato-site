@@ -14,35 +14,35 @@ const INK = "#2B140C";
 const KEY = "iotato_dug_v1";
 const TUGS = 3;
 
-const Shades = () => (
+export const Shades = () => (
   <g>
     <path d="M56 104 H164" stroke={INK} strokeWidth="7" strokeLinecap="round" />
     <path d="M62 102 H104 L98 124 Q84 132 70 124 Z M116 102 H158 L150 124 Q136 132 122 124 Z" fill={INK} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
     <path d="M72 109 L82 109 M126 109 L136 109" stroke="#C9B6FF" strokeWidth="5" strokeLinecap="round" />
   </g>
 );
-const Moustache = () => (
+export const Moustache = () => (
   <g>
     <path d="M110 138 C98 126 74 130 66 148 C82 154 100 154 110 146 C120 154 138 154 154 148 C146 130 122 126 110 138 Z" fill="#fff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
     <path d="M68 88 Q82 78 98 88 M122 88 Q138 78 152 88" stroke={INK} strokeWidth="15" strokeLinecap="round" fill="none" />
     <path d="M68 88 Q82 78 98 88 M122 88 Q138 78 152 88" stroke="#fff" strokeWidth="7" strokeLinecap="round" fill="none" />
   </g>
 );
-const Dummy = () => (
+export const Dummy = () => (
   <g stroke={INK} strokeWidth="5">
     <circle cx="110" cy="172" r="12" fill="none" />
     <ellipse cx="110" cy="151" rx="25" ry="14" fill="#C9B6FF" />
     <circle cx="110" cy="151" r="7" fill="#fff" />
   </g>
 );
-const Crown = () => (
+export const Crown = () => (
   <path d="M68 70 L60 30 L88 48 L110 20 L132 48 L160 30 L152 70 Q110 58 68 70 Z" fill="#fff" stroke={INK} strokeWidth="5.5" strokeLinejoin="round" />
 );
 
 export const CREW = [
   { id: "daisy", name: "Daisy", line: "i really thought i was a flower.", hint: "Not every flower is a flower.", look: { flower: true } },
   { id: "tiny", name: "Tiny", line: "wen soup?", hint: "Somebody sits on the sack.", look: { extra: <Dummy />, skin: "#FFD063", shade: "#F5B02E" } },
-  { id: "shades", name: "Shades", line: "never sold. mostly because i was asleep.", hint: "Where the soil turns to gold.", look: { extra: <Shades /> } },
+  { id: "shades", name: "Shades", line: "never sold. mostly because i was asleep.", hint: "Where the page turns to gold.", look: { extra: <Shades /> } },
   { id: "grandpa", name: "Grandpa", line: "back in my day we had a coordinator.", hint: "With the old videos, of course.", look: { extra: <Moustache />, skin: "#D9A35B", shade: "#BD8440" } },
   { id: "chip", name: "Chip", line: "you're about ten minutes late.", hint: "It's dark in there.", look: { fries: true } },
   { id: "sweetie", name: "Sweetie", line: "i'm a sweet potato. is that a problem?", hint: "One floor below the cellar.", look: { skin: "#E8663C", shade: "#C94A26", cheek: "#FFB9A0" } },

@@ -39,6 +39,9 @@ export default function Spud({
   flower = false,
   fries = false,
   extra = null, // drawn on top of the face
+  bare = false, // no leaves, for hats
+  eyes = asleep ? "closed" : "open", // open, closed, none
+  mouth = asleep ? "sleep" : scared ? "oh" : "smile", // smile, oh, sleep, flat, none
   className,
 }) {
   const bob = moving ? Math.abs(Math.sin(walkPhase)) * (running ? -7 : -3) : 0;
@@ -80,7 +83,7 @@ export default function Spud({
         )}
 
         {/* sprout */}
-        <g transform={big ? "translate(112 46) scale(1.9) translate(-112 -46)" : undefined}>
+        {!bare && <g transform={big ? "translate(112 46) scale(1.9) translate(-112 -46)" : undefined}>
           <path d="M110 46 C107 32 110 22 118 15" stroke={INK} strokeWidth="6" strokeLinecap="round" fill="none" />
           <path d="M118 16 C122 2 138 -3 150 3 C147 16 133 23 118 16 Z" fill={LEAF} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
           <path d="M113 24 C101 23 92 15 91 4 C103 3 113 11 113 24 Z" fill={LEAF} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
@@ -92,7 +95,7 @@ export default function Spud({
               <circle r="5" fill={SKIN} stroke={INK} strokeWidth="3" />
             </g>
           )}
-        </g>
+        </g>}
 
         {fries && (
           <g fill="#FFD063" stroke={INK} strokeWidth="5" strokeLinejoin="round">
@@ -126,7 +129,7 @@ export default function Spud({
         <ellipse cx="158" cy="135" rx="11" ry="8" fill={fries ? "#FFB9A0" : cheek} />
 
         {/* eyes */}
-        {asleep ? (
+        {eyes === "none" ? null : eyes === "closed" ? (
           <g stroke={INK} strokeWidth="5.5" strokeLinecap="round" fill="none">
             <path d="M72 112 q11 9 22 0" />
             <path d="M126 112 q11 9 22 0" />
@@ -144,9 +147,11 @@ export default function Spud({
         )}
 
         {/* mouth */}
-        {asleep ? (
+        {mouth === "none" ? null : mouth === "flat" ? (
+          <path d="M94 152 Q112 154 128 143" stroke={INK} strokeWidth="6" strokeLinecap="round" fill="none" />
+        ) : mouth === "sleep" ? (
           <path d="M104 142 q6 5 12 0" stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
-        ) : scared ? (
+        ) : mouth === "oh" ? (
           <ellipse cx="110" cy="152" rx="9" ry="12" fill={INK} />
         ) : (
           <>

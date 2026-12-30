@@ -100,6 +100,8 @@
   .c500 { color: var(--muted); }
   .gap-top { margin-top: 4px; }
 </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -696,10 +698,13 @@ function App() {
     setEpochLoading(true);
     setEpochStats(null);
     loadEpoch(); // immediate full load
-    const heavy = setInterval(() => { if (!cancelled) loadEpoch(); }, 60000);
-    const light = setInterval(() => { if (!cancelled) refreshTpsNow(); }, 10000);
+    const heavy = setInterval(() => { if (!cancelled && !document.hidden) loadEpoch(); }, 60000);
+    const light = setInterval(() => { if (!cancelled && !document.hidden) refreshTpsNow(); }, 10000);
+    // background tabs stay quiet, coming back refreshes at once
+    const wake = () => { if (!cancelled && !document.hidden) refreshTpsNow(); };
+    document.addEventListener('visibilitychange', wake);
     epochTimer.current = heavy;
-    return () => { cancelled = true; clearInterval(heavy); clearInterval(light); };
+    return () => { cancelled = true; clearInterval(heavy); clearInterval(light); document.removeEventListener('visibilitychange', wake); };
   // eslint-disable-next-line
   }, [network]);
 
