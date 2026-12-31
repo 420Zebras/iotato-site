@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Spud from "./Spud.jsx";
 import { CREW } from "./Dig.jsx";
+import { SOLDIER } from "./Maker.jsx";
 import { Edge, Wave } from "./Fun.jsx";
 import { useNet, SNAPSHOT_DATE } from "./live.js";
 
@@ -40,10 +41,17 @@ const QUESTIONS = [
     a: "sending something usually costs a few thousandths of an IOTA. so keep a little IOTA in your wallet. i have none. i am a baby.",
   },
   {
+    q: "When can I play Potato War?",
+    who: "Private Potato",
+    look: SOLDIER,
+    a: "when it's done. it isn't yet. you will hear it on X first, and there's an airdrop coming too. if somebody sends you a link before that, it's not from us.",
+    link: { href: "#war", text: "What we know so far" },
+  },
+  {
     q: "What is $TAT for?",
     who: "Sweetie",
     look: look("sweetie"),
-    a: "fun. it's a meme coin with a potato on it. one billion were made in May 2026. it pays nothing, it promises nothing, and it's nice to look at. like me.",
+    a: "mostly fun. it's a meme coin with a potato on it, one billion were made in May 2026. later you will need a few to play Potato War. it pays nothing, and it's nice to look at. like me.",
   },
   {
     q: "Will it make me rich?",

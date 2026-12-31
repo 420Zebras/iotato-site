@@ -23,6 +23,15 @@ const SKINS = [
   { name: "Baby potato", skin: "#FFDF8A", shade: "#F3C55F" },
   { name: "Burnt", skin: "#6B4030", shade: "#4F2C1F", cheek: "#C9583A" },
 ];
+/* The angry glowing eyes from Potato War */
+const WarEyes = ({ color, light }) => (
+  <g {...line}>
+    <path d="M64 96 L104 112 C104 130 92 134 82 132 C70 130 62 116 64 96 Z" fill={color} />
+    <path d="M156 96 L116 112 C116 130 128 134 138 132 C150 130 158 116 156 96 Z" fill={color} />
+    <circle cx="86" cy="118" r="6" fill={light} stroke="none" />
+    <circle cx="134" cy="118" r="6" fill={light} stroke="none" />
+  </g>
+);
 const EYES = [
   { name: "Wide open", eyes: "open" },
   { name: "Asleep", eyes: "closed" },
@@ -81,6 +90,8 @@ const EYES = [
       </g>
     ),
   },
+  { name: "Red army", eyes: "none", draw: <WarEyes color="#FF5A3C" light="#FFD0C0" /> },
+  { name: "Blue army", eyes: "none", draw: <WarEyes color="#3BA0FF" light="#CFE8FF" /> },
 ];
 const MOUTHS = [
   { name: "Happy", mouth: "smile" },
@@ -161,6 +172,18 @@ const HATS = [
       </g>
     ),
   },
+  {
+    name: "Cooking pot",
+    bare: true,
+    draw: (
+      <g {...line}>
+        <path d="M48 34 H14 Q6 34 6 42 Q6 50 14 50 H48 Z" fill="#6E7A8A" />
+        <path d="M50 20 Q110 8 170 20 L166 70 Q110 84 54 70 Z" fill="#AEBBCB" />
+        <path d="M44 62 Q110 78 176 62 V80 Q110 96 44 80 Z" fill="#8492A3" />
+        <path d="M152 32 V54" stroke="#fff" strokeWidth="7" fill="none" />
+      </g>
+    ),
+  },
 ];
 const HANDS = [
   { name: "Nothing" },
@@ -221,6 +244,7 @@ const GROUNDS = [
   { name: "Sunset", color: "#FF9A5C", light: "#FFAF7C" },
   { name: "Lilac", color: "#C9B6FF", light: "#D8CAFF" },
   { name: "Butter", color: "#FFE58A", light: "#FFEEAF" },
+  { name: "Night", color: "#4B2A6B", light: "#6A3F92", dark: true },
 ];
 
 const PARTS = [
@@ -232,10 +256,21 @@ const PARTS = [
   { key: "ground", label: "Background", list: GROUNDS },
 ];
 const COMBOS = PARTS.reduce((n, p) => n * p.list.length, 1);
-const LINES = ["gm", "wen soup?", "still early. still dirty.", "i was here before the fries", "diamond hands, no hands", "it's not a phase", "certified potato", "buy high, fry low"];
+const LINES = ["gm", "wen soup?", "still early. still dirty.", "i was here before the fries", "diamond hands, no hands", "it's not a phase", "certified potato", "buy high, fry low", "ready for war", "i brought a fork"];
 const START = { skin: 0, hat: 3, eyes: 2, mouth: 1, hand: 1, ground: 0, text: "gm" };
 const KEY = "iotato_mine_v1";
 const MAX = 36;
+
+const at = (list, name) => list.findIndex((x) => x.name === name);
+const draft = () => ({
+  skin: 0,
+  hat: at(HATS, "Cooking pot"),
+  eyes: at(EYES, Math.random() < 0.5 ? "Red army" : "Blue army"),
+  mouth: at(MOUTHS, "Unimpressed"),
+  hand: at(HANDS, "Fork"),
+  ground: at(GROUNDS, "Night"),
+  text: "ready for war",
+});
 
 const pick = (list) => Math.floor(Math.random() * list.length);
 const load = () => {
@@ -261,6 +296,8 @@ export function lookOf(m) {
     extra: <>{mouth.draw}{eyes.draw}{hat.draw}</>,
   };
 }
+
+export const SOLDIER = lookOf(draft());
 
 /* ---------- the picture, 1080 x 1080 ---------- */
 let pen = null;
@@ -350,7 +387,11 @@ async function toPng(m, drawing) {
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("no picture"))), "image/png"));
 }
 
-const POST = `https://x.com/intent/post?text=${encodeURIComponent("I grew my own potato on iotato.xyz 🥔\n\n@IOTATO_TAT")}`;
+const postUrl = (m) => {
+  const army = / army$/.test(EYES[m.eyes].name);
+  const text = army ? "Reporting for duty in the Potato War 🥔\n\niotato.xyz @IOTATO_TAT" : "I grew my own potato on iotato.xyz 🥔\n\n@IOTATO_TAT";
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+};
 const canShare = () => {
   try {
     return window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] });
@@ -384,6 +425,19 @@ export default function Maker({ onMade }) {
       localStorage.setItem(KEY, JSON.stringify(m));
     } catch {}
   }, [m, rolling]);
+
+  // "Draw your own soldier" further up puts on the pot and the angry eyes
+  useEffect(() => {
+    const enlist = () => {
+      clearTimeout(timer.current);
+      setRolling(false);
+      touched.current = true;
+      setState("idle");
+      setM(draft());
+    };
+    window.addEventListener("iotato:draft", enlist);
+    return () => window.removeEventListener("iotato:draft", enlist);
+  }, []);
 
   const change = (next) => {
     touched.current = true;
@@ -448,7 +502,7 @@ export default function Maker({ onMade }) {
   };
 
   return (
-    <section className="band maker" id="make" style={{ background: base }}>
+    <section className={GROUNDS[m.ground].dark ? "band maker is-night" : "band maker"} id="make" style={{ background: base }}>
       <Edge color={color} />
       {color !== base && <span key={color} className="wipe" style={{ background: color }} onAnimationEnd={() => setBase(color)} aria-hidden="true" />}
       <div className="wrap maker-grid">
@@ -484,7 +538,7 @@ export default function Maker({ onMade }) {
             {state === "failed" ? (
               "Your browser didn't let me save it. A screenshot works too."
             ) : state === "saved" ? (
-              <>Saved. It also fell into the pile at the end of this page. <a href={POST} target="_blank" rel="noopener noreferrer">Post it on X</a> and attach the picture.</>
+              <>Saved. It also fell into the pile at the end of this page. <a href={postUrl(m)} target="_blank" rel="noopener noreferrer">Post it on X</a> and attach the picture.</>
             ) : (
               "Free, no wallet needed. It stays on your device."
             )}

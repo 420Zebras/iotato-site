@@ -324,7 +324,8 @@ h3 { font-size: 1.3rem; font-weight: 750; line-height: 1.25; }
 .at-letter { left: 53.5%; bottom: calc(100% - 0.03em); }
 .sack .at-sack { bottom: calc(100% - var(--w) * 0.055); left: 31%; }
 .at-gold { right: max(1.5rem, 9vw); }
-.at-old { left: 24%; }
+.older-box { position: relative; }
+.at-old { left: 25%; }
 .older li { position: relative; }
 .at-cellar { left: 44%; }
 .at-footer { right: max(2rem, 16vw); }
@@ -497,7 +498,7 @@ main, .footer { overflow-x: clip; }
 }
 @media (max-width: 620px) {
   .patch { --s: 88px; height: 56px; }
-  .at-old { left: 150%; }
+  .at-old { left: 66%; }
   .at-old .patch-speech { left: auto; right: 40%; border-radius: 16px 16px 4px 16px; }
   .ripe-row { grid-template-columns: repeat(10, minmax(0, 1fr)); row-gap: 12px; }
   .ticker dl { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
@@ -533,3 +534,64 @@ main, .footer { overflow-x: clip; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Potato War. The one dark, painted place on the page ---------- */
+.war { position: relative; background: #0d0612; color: var(--cream); }
+.war-stage { position: relative; overflow: hidden; background: #2a0d30; max-height: 92svh; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.war-stage::after { content: ""; position: absolute; inset: auto 0 -1px; height: 22%; background: linear-gradient(transparent, #0d0612 92%); pointer-events: none; }
+.war-scene { position: relative; transform: scale(var(--zoom, 1)); transform-origin: 50% 45%; }
+.war-scene img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(transparent, #000 9%); mask-image: linear-gradient(transparent, #000 9%); }
+.war-lids { position: absolute; aspect-ratio: 2.2; margin: -1.5% 0 0; translate: -50% 0; background: radial-gradient(closest-side, #070308 70%, transparent); opacity: 0; animation: war-blink 6.5s var(--d) infinite; }
+@keyframes war-blink { 0%, 2.6% { opacity: 1; } 3.2%, 100% { opacity: 0; } }
+.war-stage.is-startled .war-scene { animation: war-shake 0.45s; }
+.war-stage.is-startled .war-lids { animation: war-startle 0.7s; }
+@keyframes war-shake { 20% { translate: -7px 3px; } 40% { translate: 6px -3px; } 60% { translate: -4px 2px; } 80% { translate: 3px 0; } }
+@keyframes war-startle { 0%, 22%, 44%, 66% { opacity: 1; } 11%, 33%, 55%, 100% { opacity: 0; } }
+.war-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.war-copy { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem 4rem; padding-block: clamp(2rem, 4vw, 3.4rem) clamp(3.5rem, 7vw, 6rem); }
+.war-line { font-weight: 800; font-size: clamp(1.75rem, 3.7vw, 3.1rem); line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+.war-copy div p + p { margin-top: 0.8rem; }
+.btn-night { background: #3a1b52; color: #fff; }
+.btn-night:hover { background: #52296f; }
+.lineup { background: #3a1b52; padding-top: clamp(2.4rem, 5vw, 4rem); }
+.lineup h3 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+.lineup-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 1.4rem; }
+.lineup-row button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; -webkit-tap-highlight-color: transparent; }
+.lineup-row img { width: 124%; max-width: none; height: auto; margin: 0 -12% -4%; transform-origin: 50% 100%; transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.25s; animation: war-breathe 3.4s calc(var(--i) * -0.6s) ease-in-out infinite alternate; }
+.lineup-row button:hover img { transform: translateY(-5px); filter: brightness(1.35); }
+.lineup-row button[aria-pressed="true"] { z-index: 1; }
+.lineup-row button[aria-pressed="true"] img { transform: scale(1.16); filter: brightness(1.9); }
+@keyframes war-breathe { to { scale: 1.02 0.975; } }
+.lineup-ground { background: #0d0612; position: relative; z-index: 2; padding-block: 1.3rem; font-size: 1.15rem; text-align: center; }
+.lineup-ground p { min-height: 1.6em; }
+.lineup-ground strong { color: var(--gold); }
+.war-needs { padding-block: clamp(3rem, 6vw, 5rem) clamp(7rem, 12vw, 10rem); }
+.war-needs > h3 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+.war-needs ul { list-style: none; padding: 0; margin-top: 1.4rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem clamp(1.6rem, 4vw, 3.5rem); }
+.war-needs li { border-top: 2px solid #52296f; padding-top: 1rem; }
+.war-needs strong { font-size: 1.2rem; }
+.war-needs li p { margin-top: 0.3rem; }
+#buy { padding-top: clamp(4rem, 8vw, 6.5rem); }
+@media (max-width: 820px) {
+  .war-copy, .war-needs ul { grid-template-columns: minmax(0, 1fr); }
+  .lineup-row { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 1.2rem; }
+  .lineup-row button:nth-child(n + 5) { translate: 50% 0; }
+}
+@media (max-width: 700px) {
+  .war-scene { width: 117%; margin-left: -8.7%; }
+}
+@media (max-width: 620px) {
+  .nav-wide { display: none; }
+  /* the series becomes a row to swipe, that saves five screens of scrolling */
+  .episodes { display: flex; gap: 14px; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
+  .episodes::-webkit-scrollbar { display: none; }
+  .older { display: flex; gap: 12px; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
+  .older::-webkit-scrollbar { display: none; }
+  .older li { flex: 0 0 62%; }
+  .older li img, .older li:first-child img { aspect-ratio: 3 / 2; }
+  .episodes .episode { flex: 0 0 74%; scroll-snap-align: start; display: flex; }
+}
+.maker { transition: color 0.35s; }
+.maker.is-night { color: #fff; }
+.is-night .dial { border-color: #8a63b0; }
+.is-night .dial button:hover { color: var(--ink); }

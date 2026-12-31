@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>IOTA Mainnet · Spam Event Tracker</title>
+<title>IOTA network tracker | IOTATO</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -100,10 +100,68 @@
   .c500 { color: var(--muted); }
   .gap-top { margin-top: 4px; }
 </style>
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="theme-color" content="#1e0e09" />
+<meta name="description" content="How busy is IOTA right now? Transactions per second, totals and burned gas, read live from the network." />
+<style>
+  /* IOTATO look, on top of the original layout */
+  @font-face { font-family: "Bowlby One"; src: url("/fonts/bowlby-one.woff2") format("woff2"); font-display: swap; }
+  @font-face { font-family: "Onest"; src: url("/fonts/onest.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --bg: #1e0e09; --panel: #2f170d; --border: #5a3020; --text: #ffe9c7; --muted: #e2c29a; --dim: #c9a67c; --amber: #ffc02e; --amber-light: #ffc02e; --green: #57bd63; --red: #ff8a6b; }
+  body, .mono, button, input, .val, .unit, .cardsub, .livebar, .timeline, details, .footer, .charthead .lbl, .chartpeak, .axislabel, .tipval, .tiptime, .preset, .mode, .nettab, .actbtn, .baseline-input, .baseline-hint, input[type="datetime-local"], .err { font-family: "Onest", system-ui, sans-serif; }
+  body { font-size: 16px; line-height: 1.5; }
+  .home { background: #c9b6ff; color: #2b140c; }
+  .home div { max-width: 1000px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .home a { color: inherit; font-weight: 650; text-decoration: none; padding: 8px 0; }
+  .home a:hover { text-decoration: underline; }
+  .home a:first-child { font: 400 20px/1 "Bowlby One", sans-serif; display: inline-flex; align-items: center; gap: 10px; }
+  .home svg, .home img { display: block; }
+  .home + svg { display: block; width: 100%; height: 22px; background: #c9b6ff; }
+  .wrap { max-width: 1000px; padding: 28px 20px 48px; }
+  h1 { font: 400 clamp(30px, 5vw, 46px)/1.05 "Bowlby One", sans-serif; letter-spacing: 0; color: var(--text); }
+  .eyebrow { display: none; }
+  .sub { font-size: 16px; color: var(--muted); max-width: 62ch; }
+  .lbl, .charthead .lbl { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--dim); }
+  .panel, .card { border: 0; border-radius: 18px; background: var(--panel); }
+  .livepanel .card { background: #1e0e09; }
+  .card.hero, .livepanel .card.hero { background: #ffc02e; box-shadow: none; }
+  .card.hero .lbl, .card.hero .val, .card.hero .val.amber, .card.hero .unit, .card.hero .cardsub { color: #2b140c; }
+  .card:hover { transform: none; }
+  .val, .val.big { font-weight: 750; letter-spacing: -0.02em; color: var(--text); }
+  .cardsub { font-size: 13px; white-space: normal; }
+  .chartpeak, .baseline-hint, details { font-size: 14px; }
+  .unit, .preset, .mode { font-size: 14px; }
+  .nettab { font-size: 15px; border-radius: 12px; padding: 9px 18px; min-height: 44px; }
+  .nettab.active { color: #2b140c; }
+  .preset { min-height: 40px; border-radius: 10px; padding: 6px 14px; }
+  input[type="datetime-local"], .baseline-input { background: #1e0e09; border-radius: 10px; font-size: 16px; color-scheme: dark; }
+  input::-webkit-calendar-picker-indicator { filter: none; }
+  .go { min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700; color: #2b140c; }
+  .go:hover { background: #fff; }
+  .go:disabled { background: #5a3020; color: #e2c29a; }
+  .actbtn { min-height: 46px; border-radius: 12px; font-size: 15px; color: var(--text); }
+  .axislabel { fill: #c9a67c; font-size: 12px; } .tipval { fill: #ffc02e; font-size: 13px; } .tiptime { fill: #e2c29a; font-size: 11px; }
+  details .body, summary:hover, details b { color: var(--text); }
+  .footer { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--dim); }
+  .footlink { color: var(--text); text-decoration: underline; }
+  .livedot { box-shadow: none; }
+  .card.hero .livedot { background: #2b140c; }
+  .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cards.cards5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .netbar { margin-bottom: 20px; } h1 { margin-bottom: 12px; }
+  @media (max-width: 820px) { .cards, .cards.cards5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cards5 .card.hero { grid-column: 1 / -1; } }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .panel { padding: 16px; } .axislabel { font-size: 23px; } .val { font-size: 22px; } .card { padding: 14px; } .charthead { gap: 12px; } }
+  :focus-visible { outline: 3px solid #ffe9c7; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+<nav class="home" aria-label="Main"><div><a href="/"><img src="/favicon.svg" width="30" height="33" alt="" />$TAT</a><a href="/">Back to the potato</a></div></nav>
+<svg viewBox="0 0 1200 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 V10 Q75 -4 150 10 T300 10 Q375 0 450 11 T600 9 Q675 -4 750 10 T900 11 Q975 0 1050 9 T1200 10 V22 Z" fill="#1e0e09" /></svg>
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useEffect, useRef } = React;
@@ -599,15 +657,15 @@ function TpsChart({ series, startTs, endTs, peakTps, peakTs, avgTps, baseline })
            onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="tpsfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#ffc02e" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#ffc02e" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
         {/* y gridlines + labels */}
         {gridY.map((v, i) => (
           <g key={'gy'+i}>
-            <line x1={padL} y1={y(v)} x2={W - padR} y2={y(v)} stroke="#27272a" strokeWidth="1" />
+            <line x1={padL} y1={y(v)} x2={W - padR} y2={y(v)} stroke="#5a3020" strokeWidth="1" />
             <text x={padL - 8} y={y(v) + 3} textAnchor="end" className="axislabel">{fmtAxisTps(v)}</text>
           </g>
         ))}
@@ -618,15 +676,15 @@ function TpsChart({ series, startTs, endTs, peakTps, peakTs, avgTps, baseline })
         ))}
 
         {/* avg line */}
-        <line x1={padL} y1={avgY} x2={W - padR} y2={avgY} stroke="#52525b" strokeWidth="1" strokeDasharray="3 4" />
+        <line x1={padL} y1={avgY} x2={W - padR} y2={avgY} stroke="#c9a67c" strokeWidth="1" strokeDasharray="3 4" />
 
         {/* area + line */}
         <path d={areaPath} fill="url(#tpsfill)" />
-        <path d={linePath} fill="none" stroke="#fbbf24" strokeWidth="2" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke="#ffc02e" strokeWidth="2" strokeLinejoin="round" />
 
         {/* peak marker */}
-        <line x1={peakX} y1={padT} x2={peakX} y2={padT + plotH} stroke="#fbbf24" strokeWidth="1" strokeDasharray="2 3" opacity="0.5" />
-        <circle cx={peakX} cy={peakY} r="3.5" fill="#fbbf24" stroke="#09090b" strokeWidth="1.5" />
+        <line x1={peakX} y1={padT} x2={peakX} y2={padT + plotH} stroke="#ffc02e" strokeWidth="1" strokeDasharray="2 3" opacity="0.5" />
+        <circle cx={peakX} cy={peakY} r="3.5" fill="#ffc02e" stroke="#2f170d" strokeWidth="1.5" />
 
         {/* hover crosshair + tooltip */}
         {hover && (
@@ -634,7 +692,7 @@ function TpsChart({ series, startTs, endTs, peakTps, peakTs, avgTps, baseline })
             <line x1={x(hover.t)} y1={padT} x2={x(hover.t)} y2={padT + plotH} stroke="#a1a1aa" strokeWidth="1" opacity="0.4" />
             <circle cx={x(hover.t)} cy={y(hover.tps)} r="3.5" fill="#fafafa" />
             <g transform={`translate(${Math.min(Math.max(x(hover.t), padL + 54), W - padR - 54)}, ${padT + 12})`}>
-              <rect x="-52" y="-12" width="104" height="34" rx="4" fill="#18181b" stroke="#3f3f46" strokeWidth="1" />
+              <rect x="-52" y="-12" width="104" height="34" rx="4" fill="#1e0e09" stroke="#5a3020" strokeWidth="1" />
               <text x="0" y="0" textAnchor="middle" className="tipval">{fmtTps(hover.tps)} TPS</text>
               <text x="0" y="13" textAnchor="middle" className="tiptime">{fmtClockSec(hover.t)} UTC</text>
             </g>
@@ -761,8 +819,8 @@ function App() {
       `${isoSlice(a.startTs, 16)} → ${isoSlice(a.endTs, 16)} UTC (${fmtDuration(a.durationS)})`,
       `Peak TPS:    ${fmtInt(a.peakTps)}  @ ${isoSlice(a.peakTs, 19)} UTC`,
       `Avg TPS:     ${fmtInt(a.avgTps)}`,
-      `Total TXs:   ${fmtInt(a.totalTxs)} (spam share)`,
-      `Burned:      ${fmtIota(a.burnedIota)} IOTA (spam share)`,
+      `Total TXs:   ${fmtInt(a.totalTxs)} (event share)`,
+      `Burned:      ${fmtIota(a.burnedIota)} IOTA (event share)`,
     ];
     navigator.clipboard.writeText(lines.join('\n'));
     setCopied(true);
@@ -781,8 +839,8 @@ function App() {
 
       <div style={{ marginBottom: 32 }}>
         <div className="eyebrow mono">iota.{network} · spam event</div>
-        <h1>Throughput tracker</h1>
-        <p className="sub">Pick a time window and analyze it. Shows peak TPS, transactions, and IOTA burned on IOTA {network} between time x and time y — minus a configurable baseline, so only the change caused by the spam is visible.</p>
+        <h1>How busy is IOTA?</h1>
+        <p className="sub">On top you see IOTA {network} right now. Below you can pick any time window and see its peak, its transactions and the gas it burned. The normal traffic gets taken out, which helps after a stress test.</p>
       </div>
 
       {/* ---- Live current-epoch panel (auto-runs, refreshes every 10s) ---- */}
@@ -809,7 +867,7 @@ function App() {
         )}
         {epochStats && epochStats.peakApprox && (
           <p className="sub" style={{ margin: '10px 0 0', fontSize: '0.78rem', opacity: 0.7 }}>
-            Note: TPS now, Avg, Total TXs and Gas burned are exact. The epoch Peak is an estimate — a
+            Note: TPS now, Avg, Total TXs and Gas burned are exact. The epoch Peak is an estimate, because a
             very short burst can hide between samples across a multi-hour epoch. For an exact peak,
             run a time window below (short windows are measured checkpoint-by-checkpoint).
           </p>
@@ -839,10 +897,10 @@ function App() {
           <input type="number" min="0" step="1" value={baseline}
                  onChange={(e) => setBaseline(Math.max(0, Number(e.target.value) || 0))}
                  className="baseline-input mono" />
-          <span className="baseline-hint">normal network traffic — subtracted from all stats</span>
+          <span className="baseline-hint">normal network traffic, taken out of all numbers</span>
         </div>
 
-        <button className="go" onClick={run} disabled={loading}>{loading ? (progress || 'working…') : 'fetch stats'}</button>
+        <button className="go" onClick={run} disabled={loading}>{loading ? (progress || 'working…') : 'Dig up the numbers'}</button>
       </div>
 
       {error && <div className="err mb4">{error}</div>}
@@ -851,9 +909,9 @@ function App() {
         <React.Fragment>
           <div className="cards" style={{ marginBottom: 12 }}>
             <StatCard hero big label="Peak TPS" value={(adj.peakApprox ? '~' : '') + fmtTps(adj.peakTps)} accent sub={adj.peakApprox ? `above baseline ${baseline} · approx (range too long)` : `above baseline ${baseline} · @ ${isoSlice(adj.peakTs, 19)} UTC`} />
-            <StatCard label="Total TXs" value={fmtInt(adj.totalTxs)} sub={`spam share · ${fmtDuration(adj.durationS)}`} />
+            <StatCard label="Total TXs" value={fmtInt(adj.totalTxs)} sub={`event share · ${fmtDuration(adj.durationS)}`} />
             <StatCard label="Avg TPS" value={fmtTps(adj.avgTps)} sub={`above baseline ${baseline}`} />
-            <StatCard label="Burned" value={fmtIota(adj.burnedIota)} unit="IOTA" accent sub={`spam share (${(adj.spamShare*100).toFixed(0)}%)${stats.burnApprox ? ' · edges est.' : ''}`} />
+            <StatCard label="Burned" value={fmtIota(adj.burnedIota)} unit="IOTA" accent sub={`event share (${(adj.spamShare*100).toFixed(0)}%)${stats.burnApprox ? ' · edges est.' : ''}`} />
           </div>
 
           <TpsChart series={adj.series} startTs={adj.startTs} endTs={adj.endTs} peakTps={adj.peakTps} peakTs={adj.peakTs} avgTps={adj.avgTps} baseline={baseline} />
@@ -866,13 +924,13 @@ function App() {
           <details>
             <summary>methodology</summary>
             <div className="body">
-              <p><b>Baseline</b> — the configured value ({baseline} TPS) is treated as normal network traffic and subtracted from all stats. Peak and Avg lose {baseline} TPS directly; Total TXs and Burn are reduced by the share the baseline would have produced over the window (baseline TXs = {baseline} × window duration).</p>
-              <p><b>Peak TPS &amp; chart</b> — checkpoints are sampled across the range (every checkpoint for short windows, strided for long ones) and TPS is measured between consecutive samples, then minus baseline. The dot marks the peak.</p>
-              <p><b>Total TXs / Avg TPS</b> — from the <code>networkTotalTransactions</code> delta, then with the baseline share removed.</p>
-              <p><b>Burned</b> — actual fees burned. Only the reference-gas-price portion of computation is burned (field <code>computationCostBurned</code>); validator tips and the refundable storage deposit are excluded. Full epochs inside the window use the authoritative <code>endOfEpochInfo.totalGasFees</code> from the indexer; the partial epochs at the window edges use the <code>computationCostBurned</code> delta across the covered checkpoints. The figure is then scaled by the transactions' spam share. Burn is roughly linear in transaction count, since the fee is fixed per epoch by the Reference Gas Price — so more burn comes mainly from more TXs, not more expensive ones.</p>
-              <p><b>TPS now</b> — current network rate, measured over the most recent ~30 checkpoints (a few seconds of activity). This matches the live TPS shown on the official IOTA explorer.</p>
-              <p><b>Gas burned</b> — the raw transaction fees destroyed this epoch (<code>computationCostBurned</code> only: the reference-gas-price portion of computation). Validator tips and the refundable storage deposit are excluded. Note that explorers may report a different "burned" figure — some show the protocol's net <code>burnt_tokens_amount</code>, which offsets burn against the fixed per-epoch mint and can read 0 or negative — so a given epoch's burn can look different between tools.</p>
-              <p><b>Live panel</b> — auto-starts on load and refreshes every 10s. Figures cover the in-progress epoch from its first checkpoint to the latest; gas burned is live, net burn is an estimate until the epoch closes.</p>
+              <p><b>Baseline</b>: the configured value ({baseline} TPS) is treated as normal network traffic and subtracted from all stats. Peak and Avg lose {baseline} TPS directly; Total TXs and Burn are reduced by the share the baseline would have produced over the window (baseline TXs = {baseline} × window duration).</p>
+              <p><b>Peak TPS &amp; chart</b>: checkpoints are sampled across the range (every checkpoint for short windows, strided for long ones) and TPS is measured between consecutive samples, then minus baseline. The dot marks the peak.</p>
+              <p><b>Total TXs / Avg TPS</b>: from the <code>networkTotalTransactions</code> delta, then with the baseline share removed.</p>
+              <p><b>Burned</b>: actual fees burned. Only the reference-gas-price portion of computation is burned (field <code>computationCostBurned</code>); validator tips and the refundable storage deposit are excluded. Full epochs inside the window use the authoritative <code>endOfEpochInfo.totalGasFees</code> from the indexer; the partial epochs at the window edges use the <code>computationCostBurned</code> delta across the covered checkpoints. The figure is then scaled by the transactions' event share. Burn is roughly linear in transaction count, since the fee is fixed per epoch by the Reference Gas Price — so more burn comes mainly from more TXs, not more expensive ones.</p>
+              <p><b>TPS now</b>: current network rate, measured over the most recent ~30 checkpoints (a few seconds of activity). This matches the live TPS shown on the official IOTA explorer.</p>
+              <p><b>Gas burned</b>: the raw transaction fees destroyed this epoch (<code>computationCostBurned</code> only: the reference-gas-price portion of computation). Validator tips and the refundable storage deposit are excluded. Note that explorers may report a different "burned" figure — some show the protocol's net <code>burnt_tokens_amount</code>, which offsets burn against the fixed per-epoch mint and can read 0 or negative — so a given epoch's burn can look different between tools.</p>
+              <p><b>Live panel</b>: auto-starts on load and refreshes every 10s. Figures cover the in-progress epoch from its first checkpoint to the latest; gas burned is live, net burn is an estimate until the epoch closes.</p>
             </div>
           </details>
         </React.Fragment>

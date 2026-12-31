@@ -3,7 +3,8 @@ import { Analytics } from "@vercel/analytics/react";
 import Spud from "./Spud.jsx";
 import { DigProvider, Buried, Sack } from "./Dig.jsx";
 import Ask from "./Ask.jsx";
-import Maker from "./Maker.jsx";
+import Maker, { SOLDIER } from "./Maker.jsx";
+import War from "./War.jsx";
 import { Wave, Edge, Tape, Pile, Rope, useTilt } from "./Fun.jsx";
 import { burst, useSeen } from "./motion.js";
 import { useField, TARGET_IOTA, SNAPSHOT_DATE } from "./live.js";
@@ -334,10 +335,11 @@ function Hero() {
           <span>$TAT</span>
         </a>
         <div className="nav-links">
+          <a href="#war">War</a>
           <a href="#buy">Buy</a>
           <a href="#make">Make</a>
           <a href="#videos">Videos</a>
-          <a href="/tracker">Tracker</a>
+          <a className="nav-wide" href="/tracker">Tracker</a>
           <a href={X_URL} {...ext}>X</a>
         </div>
       </nav>
@@ -350,12 +352,12 @@ function Hero() {
         </p>
         <div className="hero-side">
           <p>
-            IOTATO is the meme coin on IOTA that went quiet for months. Potatoes do that. You leave them in the dark and
-            one day they sprout. So here we are.
+            IOTATO is the meme coin on IOTA that went quiet for months. Potatoes do that. Now it's back above ground, and
+            it's working on a game called Potato War.
           </p>
           <div className="actions">
-            <a className="btn btn-dark" href={TOKENLABS_BUY_URL} {...ext}>Buy $TAT</a>
-            <a className="btn btn-light" href={X_URL} {...ext}>Follow on X</a>
+            <a className="btn btn-dark" href="#war">See Potato War</a>
+            <a className="btn btn-light" href={TOKENLABS_BUY_URL} {...ext}>Buy $TAT</a>
           </div>
         </div>
       </div>
@@ -468,6 +470,7 @@ function Ripeness() {
 function Buy() {
   return (
     <section className="band band-soil" id="buy">
+      <Edge color="var(--soil)" />
       <div className="wrap buy">
         <div className="sack">
           <svg className="sack-shape" viewBox="0 0 440 520" preserveAspectRatio="none" aria-hidden="true">
@@ -507,7 +510,7 @@ function Buy() {
             </li>
           </ol>
           <a className="btn btn-gold" href={TOKENLABS_BUY_URL} {...ext}>Buy $TAT on TokenLabs</a>
-          <p className="small">It is a meme coin. No roadmap, no promises. Don't put your fries money in.</p>
+          <p className="small">It is a meme coin and nobody can promise you a price. Don't put your fries money in.</p>
         </div>
       </div>
       <div className="wrap">
@@ -573,10 +576,11 @@ function Videos() {
         </div>
 
         <h3 className="older-head">Older ones</h3>
+        <div className="older-box">
+        <Buried id="grandpa" className="at-old" />
         <ul className="older">
-          {OLDER_VIDEOS.map((v, i) => (
+          {OLDER_VIDEOS.map((v) => (
             <li key={v.link}>
-              {i === 1 && <Buried id="grandpa" className="at-old" />}
               <a href={v.link} {...ext}>
                 <img src={asset(v.poster)} alt="" width="480" height="320" loading="lazy" decoding="async" />
                 <span>{v.title}</span>
@@ -584,6 +588,7 @@ function Videos() {
             </li>
           ))}
         </ul>
+        </div>
       </div>
     </section>
   );
@@ -655,7 +660,7 @@ const STORY = [
   { when: "June 2026", what: "Potato Dodge week. More than 200 games, five winners, one angry bear.", look: { scared: true } },
   { when: "Summer and autumn", what: "Nothing. Potatoes do that.", look: { asleep: true } },
   { when: "December 2026", what: "It sprouts. Five episodes, one long film and this page.", look: {} },
-  { when: "Next", what: "No fake roadmap. When there is something to show, it will be here.", look: null },
+  { when: "2027", what: "Potato War. We are still building it, and some of them already have helmets.", look: "soldier" },
 ];
 
 function Story() {
@@ -668,7 +673,7 @@ function Story() {
           {STORY.map((x, i) => (
             <li key={x.when}>
               <span className="story-spud" style={{ "--s": `${54 + i * 9}px` }}>
-                {x.look ? <Spud size="100%" {...x.look} arms={false} legs={false} /> : <i aria-hidden="true">?</i>}
+                <Spud size="100%" {...(x.look === "soldier" ? SOLDIER : x.look)} arms={false} legs={false} />
               </span>
               <h3>{x.when}</h3>
               <p>{x.what}</p>
@@ -782,7 +787,7 @@ function Cellar() {
             </button>
           </div>
           <div>
-            <h3>Its first and only champions so far</h3>
+            <h3>The five winners from June</h3>
             <ol className="champions">
               {FIRST_HARVEST.map((p) => (
                 <li key={p.handle}>
@@ -857,6 +862,7 @@ export default function App() {
     <DigProvider>
       <Hero />
       <main>
+        <War />
         <Buy />
         <Maker onMade={setMine} />
         <Videos />
